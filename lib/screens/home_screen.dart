@@ -5,10 +5,12 @@ import '../apps/app_colors.dart';
 import '../models/event_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/event_provider.dart';
+import '../providers/notification_provider.dart';
 import '../widgets/branding.dart';
 import '../widgets/event_card.dart';
 import 'event_details_screen.dart';
 import 'events_screen.dart';
+import 'notifications_screen.dart';
 import 'profile_screen.dart';
 import 'registered_screen.dart';
 
@@ -23,6 +25,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final unreadCount = ref.watch(unreadNotificationCountProvider);
     final pages = [
       _HomeTab(onBrowse: () => setState(() => _index = 1)),
       const EventsScreen(),
@@ -35,6 +38,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         title: _index == 0
             ? const NumBrand(compact: true)
             : Text(titles[_index]),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: IconButton(
+              tooltip: 'Notifications',
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+              ),
+              icon: Badge.count(
+                count: unreadCount,
+                isLabelVisible: unreadCount > 0,
+                backgroundColor: AppColors.danger,
+                textColor: AppColors.white,
+                child: const Icon(Icons.notifications_outlined),
+              ),
+            ),
+          ),
+        ],
       ),
       body: IndexedStack(index: _index, children: pages),
       bottomNavigationBar: NavigationBar(
