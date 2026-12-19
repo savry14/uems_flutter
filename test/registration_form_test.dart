@@ -71,15 +71,14 @@ void main() {
       expect(nameField.controller?.text, 'Sokha Chan');
       expect(emailField.controller?.text, 'sokha.chan@num.edu.kh');
 
-      // Submitting without Phone Number or Major triggers required field validation.
+      // Submitting without Phone Number triggers required field validation; Major is optional.
       final submitButton = find.text('Confirm registration');
       await tester.ensureVisible(submitButton);
       await tester.tap(submitButton);
       await tester.pump();
       await tester.ensureVisible(fields.at(2));
       expect(find.text('Phone number is required'), findsOneWidget);
-      await tester.ensureVisible(fields.at(3));
-      expect(find.text('Major / Department is required'), findsOneWidget);
+      expect(find.text('Major / Department is required'), findsNothing);
 
       // Enter invalid email and invalid phone number.
       await tester.enterText(fields.at(0), '');
@@ -96,7 +95,6 @@ void main() {
         find.text('Phone number must be between 8 and 15 digits'),
         findsOneWidget,
       );
-      expect(find.text('Major / Department is required'), findsOneWidget);
 
       // Edit prefilled Full Name and Email Address, provide valid phone and Major.
       await tester.enterText(fields.at(0), 'Sokha C. Updated');

@@ -68,9 +68,9 @@ class EventArtwork extends StatelessWidget {
       EventCategory.education => Icons.menu_book_rounded,
       EventCategory.workshop => Icons.handyman_rounded,
       EventCategory.seminar => Icons.record_voice_over_rounded,
-      EventCategory.competition => Icons.emoji_events_rounded,
+      EventCategory.sports || EventCategory.competition => Icons.emoji_events_rounded,
       EventCategory.career => Icons.work_outline_rounded,
-      EventCategory.universityActivities => Icons.groups_rounded,
+      EventCategory.others || EventCategory.universityActivities => Icons.groups_rounded,
       _ => Icons.event_rounded,
     };
   }
@@ -89,8 +89,8 @@ class _FallbackArtwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = switch (category) {
-      EventCategory.competition => const [Color(0xFF1D4ED8), Color(0xFF0F766E)],
-      EventCategory.career => const [Color(0xFF4338CA), Color(0xFF1E40AF)],
+      EventCategory.sports || EventCategory.competition => const [Color(0xFF1D4ED8), Color(0xFF0F766E)],
+      EventCategory.seminar || EventCategory.career => const [Color(0xFF4338CA), Color(0xFF1E40AF)],
       EventCategory.workshop || EventCategory.technology => const [Color(0xFF2563EB), Color(0xFF0E7490)],
       _ => const [Color(0xFF1E40AF), Color(0xFF4F46E5)],
     };

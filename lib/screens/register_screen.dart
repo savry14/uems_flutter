@@ -46,9 +46,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         );
       }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -77,8 +78,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.white,
-              border: Border.all(color: AppColors.lightGrayBorder),
+              color: Theme.of(context).colorScheme.surface,
+              border: Border.all(color: Theme.of(context).colorScheme.outline),
               borderRadius: BorderRadius.circular(22),
             ),
             child: Form(
@@ -116,8 +117,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     labelText: 'Password',
                     prefixIcon: Icon(Icons.lock_outline),
                   ),
-                  validator: (v) => v == null || v.length < 6
-                      ? 'Use at least 6 characters'
+                  validator: (v) => v == null || v.length < 8
+                      ? 'Use at least 8 characters'
                       : null,
                 ),
                 const SizedBox(height: 16),

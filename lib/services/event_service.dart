@@ -26,6 +26,33 @@ abstract interface class EventService {
 
   Future<EventModel> getEventDetails(int eventId);
 
+  Future<EventModel> createEvent({
+    required String title,
+    required String category,
+    required String description,
+    required String date,
+    required String startTime,
+    required String endTime,
+    required String location,
+    required int seats,
+    String? imagePath,
+  });
+
+  Future<EventModel> updateEvent({
+    required int eventId,
+    required String title,
+    required String category,
+    required String description,
+    required String date,
+    required String startTime,
+    required String endTime,
+    required String location,
+    required int seats,
+    String? imagePath,
+  });
+
+  Future<void> deleteEvent(int eventId);
+
   /// Updates the registered count locally in mock mode when registrations change.
   Future<void> adjustRegisteredCount(int eventId, int delta);
 }
@@ -254,6 +281,84 @@ class MockEventService implements EventService {
       throw const EventException('Requested event could not be found.');
     }
     return _events[index];
+  }
+
+  @override
+  Future<EventModel> createEvent({
+    required String title,
+    required String category,
+    required String description,
+    required String date,
+    required String startTime,
+    required String endTime,
+    required String location,
+    required int seats,
+    String? imagePath,
+  }) async {
+    await _simulateDelay();
+    final nextId = _events.isEmpty
+        ? 1
+        : _events.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1;
+    final event = EventModel(
+      id: nextId,
+      title: title.trim(),
+      category: category,
+      description: description.trim(),
+      image: imagePath ?? '',
+      date: DateTime.tryParse(date) ?? DateTime.now(),
+      startTime: startTime,
+      endTime: endTime,
+      location: location.trim(),
+      capacity: seats,
+      registeredCount: 0,
+      isUpcoming: true,
+    );
+    _events.add(event);
+    return event;
+  }
+
+  @override
+  Future<EventModel> updateEvent({
+    required int eventId,
+    required String title,
+    required String category,
+    required String description,
+    required String date,
+    required String startTime,
+    required String endTime,
+    required String location,
+    required int seats,
+    String? imagePath,
+  }) async {
+    await _simulateDelay();
+    final index = _events.indexWhere((event) => event.id == eventId);
+    if (index == -1) {
+      throw const EventException('Requested event could not be found.');
+    }
+    final existing = _events[index];
+    final updated = existing.copyWith(
+      title: title.trim(),
+      category: category,
+      description: description.trim(),
+      image: imagePath ?? existing.image,
+      date: DateTime.tryParse(date) ?? existing.date,
+      startTime: startTime,
+      endTime: endTime,
+      location: location.trim(),
+      capacity: seats,
+    );
+    _events[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> deleteEvent(int eventId) async {
+    await _simulateDelay();
+    final before = _events.length;
+    _events.removeWhere((event) => event.id == eventId);
+    if (_events.length == before) {
+      throw const EventException('Requested event could not be found.');
+    }
   }
 
   @override

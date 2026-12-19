@@ -227,6 +227,8 @@ class _NotificationsSummaryBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final statusText = unreadCount > 0
         ? '$unreadCount unread of $totalCount'
         : 'All $totalCount caught up';
@@ -239,8 +241,8 @@ class _NotificationsSummaryBar extends StatelessWidget {
       children: [
         Text(
           statusText,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: AppColors.slateGray,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: scheme.secondary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -248,13 +250,13 @@ class _NotificationsSummaryBar extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.lightBlue,
+              color: scheme.primaryContainer,
               borderRadius: BorderRadius.circular(99),
             ),
-            child: const Text(
+            child: Text(
               'Local sample feed',
               style: TextStyle(
-                color: AppColors.royalBlue,
+                color: scheme.onPrimaryContainer,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
@@ -280,11 +282,19 @@ class _NotificationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final isUnread = notification.isUnread;
-    final visual = _NotificationVisual.fromType(notification.type);
+    final accentColor = isDark ? AppColors.darkRoyalBlue : AppColors.royalBlue;
+    final visual = _NotificationVisual.fromType(notification.type, isDark: isDark);
 
     return Material(
-      color: isUnread ? AppColors.lightBlue : AppColors.white,
+      color: isUnread
+          ? (isDark
+                ? scheme.primaryContainer.withValues(alpha: 0.45)
+                : scheme.primaryContainer)
+          : scheme.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -295,8 +305,8 @@ class _NotificationCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: isUnread
-                  ? AppColors.royalBlueSoft
-                  : AppColors.lightGrayBorder,
+                  ? (isDark ? accentColor.withValues(alpha: 0.45) : AppColors.royalBlueSoft)
+                  : scheme.outline,
             ),
           ),
           child: Row(
@@ -326,13 +336,12 @@ class _NotificationCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             notification.title,
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(
-                                  fontWeight: isUnread
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
-                                  color: AppColors.ink,
-                                ),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: isUnread
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color: scheme.onSurface,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -341,23 +350,22 @@ class _NotificationCard extends StatelessWidget {
                           children: [
                             Text(
                               notification.relativeTimestamp(),
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: isUnread
-                                        ? AppColors.royalBlue
-                                        : AppColors.muted,
-                                    fontWeight: isUnread
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                  ),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: isUnread
+                                    ? accentColor
+                                    : theme.textTheme.bodySmall?.color,
+                                fontWeight: isUnread
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
                             ),
                             if (isUnread) ...[
                               const SizedBox(width: 6),
                               Container(
                                 width: 8,
                                 height: 8,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.royalBlue,
+                                decoration: BoxDecoration(
+                                  color: accentColor,
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -369,8 +377,8 @@ class _NotificationCard extends StatelessWidget {
                     const SizedBox(height: 5),
                     Text(
                       notification.message,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: isUnread ? AppColors.ink : AppColors.slateGray,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: isUnread ? scheme.onSurface : scheme.secondary,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -385,31 +393,29 @@ class _NotificationCard extends StatelessWidget {
                           if (notification.hasEventLink &&
                               notification.type !=
                                   NotificationType.eventCancelled)
-                            const Row(
+                            Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
                                   'View event',
                                   style: TextStyle(
-                                    color: AppColors.royalBlue,
+                                    color: accentColor,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                SizedBox(width: 2),
+                                const SizedBox(width: 2),
                                 Icon(
                                   Icons.arrow_forward_rounded,
                                   size: 14,
-                                  color: AppColors.royalBlue,
+                                  color: accentColor,
                                 ),
                               ],
                             )
                           else if (notification.title != notification.type.label)
                             Text(
                               notification.type.label,
-                              style: const TextStyle(
-                                color: AppColors.muted,
-                                fontSize: 12,
+                              style: theme.textTheme.bodySmall?.copyWith(
                                 fontWeight: FontWeight.w600,
                               ),
                             )
@@ -427,10 +433,10 @@ class _NotificationCard extends StatelessWidget {
                                     minHeight: 34,
                                   ),
                                   padding: EdgeInsets.zero,
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.mark_email_read_outlined,
                                     size: 19,
-                                    color: AppColors.royalBlue,
+                                    color: accentColor,
                                   ),
                                   onPressed: onMarkRead,
                                 ),
@@ -442,10 +448,10 @@ class _NotificationCard extends StatelessWidget {
                                   minHeight: 34,
                                 ),
                                 padding: EdgeInsets.zero,
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.delete_outline_rounded,
                                   size: 19,
-                                  color: AppColors.slateGray,
+                                  color: scheme.secondary,
                                 ),
                                 onPressed: onDelete,
                               ),
@@ -506,32 +512,40 @@ class _NotificationVisual {
   final Color iconColor;
   final Color iconBackground;
 
-  factory _NotificationVisual.fromType(NotificationType type) {
+  factory _NotificationVisual.fromType(
+    NotificationType type, {
+    required bool isDark,
+  }) {
+    final successColor = isDark ? AppColors.darkSuccess : AppColors.success;
+    final infoColor = isDark ? AppColors.darkRoyalBlue : AppColors.royalBlue;
+    final dangerColor = isDark ? AppColors.darkDanger : AppColors.danger;
+    final warningColor = isDark ? AppColors.darkWarning : AppColors.warning;
+
     return switch (type) {
       NotificationType.registrationSuccessful => _NotificationVisual(
         icon: Icons.check_circle_outline_rounded,
-        iconColor: AppColors.success,
-        iconBackground: AppColors.success.withValues(alpha: 0.12),
+        iconColor: successColor,
+        iconBackground: successColor.withValues(alpha: 0.14),
       ),
       NotificationType.eventUpdated => _NotificationVisual(
         icon: Icons.edit_calendar_outlined,
-        iconColor: AppColors.royalBlue,
-        iconBackground: AppColors.royalBlue.withValues(alpha: 0.12),
+        iconColor: infoColor,
+        iconBackground: infoColor.withValues(alpha: 0.14),
       ),
       NotificationType.eventCancelled => _NotificationVisual(
         icon: Icons.event_busy_outlined,
-        iconColor: AppColors.danger,
-        iconBackground: AppColors.danger.withValues(alpha: 0.12),
+        iconColor: dangerColor,
+        iconBackground: dangerColor.withValues(alpha: 0.14),
       ),
       NotificationType.newEventAvailable => _NotificationVisual(
         icon: Icons.campaign_outlined,
-        iconColor: AppColors.royalBlue,
-        iconBackground: AppColors.royalBlue.withValues(alpha: 0.12),
+        iconColor: infoColor,
+        iconBackground: infoColor.withValues(alpha: 0.14),
       ),
       NotificationType.eventReminder => _NotificationVisual(
         icon: Icons.notifications_active_outlined,
-        iconColor: AppColors.warning,
-        iconBackground: AppColors.warning.withValues(alpha: 0.12),
+        iconColor: warningColor,
+        iconBackground: warningColor.withValues(alpha: 0.14),
       ),
     };
   }

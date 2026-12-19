@@ -44,7 +44,30 @@ class ThemeController extends Notifier<ThemeMode> {
     }
   }
 
+  /// Returns whether dark appearance is effectively active for [mode]
+  /// given the current [platformBrightness].
+  static bool isDarkMode(
+    ThemeMode mode, {
+    required Brightness platformBrightness,
+  }) {
+    return switch (mode) {
+      ThemeMode.dark => true,
+      ThemeMode.light => false,
+      ThemeMode.system => platformBrightness == Brightness.dark,
+    };
+  }
+
   Future<void> toggleDarkMode(bool enabled) {
     return setThemeMode(enabled ? ThemeMode.dark : ThemeMode.light);
+  }
+
+  /// Toggles between [ThemeMode.light] and [ThemeMode.dark] based on the
+  /// effective brightness of the current [state] and [platformBrightness].
+  Future<void> toggleBrightness(Brightness platformBrightness) {
+    final isCurrentlyDark = isDarkMode(
+      state,
+      platformBrightness: platformBrightness,
+    );
+    return toggleDarkMode(!isCurrentlyDark);
   }
 }

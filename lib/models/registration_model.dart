@@ -1,11 +1,13 @@
 import 'package:intl/intl.dart';
 
 import 'event_model.dart';
+import 'user_model.dart';
 
 /// Normalized registration lifecycle statuses matching the `registration` table.
 class RegistrationStatus {
   RegistrationStatus._();
 
+  static const String active = 'active';
   static const String upcoming = 'upcoming';
   static const String completed = 'completed';
   static const String cancelled = 'cancelled';
@@ -17,12 +19,15 @@ class RegistrationModel {
     required this.id,
     required this.userId,
     required this.eventId,
-    required this.fullName,
-    required this.email,
-    required this.phoneNumber,
-    required this.major,
+    this.fullName = '',
+    this.email = '',
+    this.phoneNumber = '',
+    this.major = '',
     required this.registrationDate,
     required this.status,
+    this.apiEffectiveStatus,
+    this.apiCanCancel,
+    this.user,
     this.event,
   });
 
@@ -35,6 +40,11 @@ class RegistrationModel {
   final String major;
   final DateTime registrationDate;
   final String status;
+  final String? apiEffectiveStatus;
+  final bool? apiCanCancel;
+
+  /// Optional eager-loaded user for API responses or joined UI views.
+  final UserModel? user;
 
   /// Optional eager-loaded event for API responses or joined UI views.
   final EventModel? event;
@@ -44,9 +54,15 @@ class RegistrationModel {
   bool get isCancelled => normalizedStatus == RegistrationStatus.cancelled;
 
   /// Resolves the effective tab bucket (`upcoming`, `completed`, or `cancelled`)
-  /// using both the stored registration status and the associated event date.
+  /// using backend `effective_status` when available, otherwise stored status and event date.
   String effectiveStatus(EventModel? resolvedEvent) {
     if (isCancelled) return RegistrationStatus.cancelled;
+    final apiStatus = apiEffectiveStatus?.trim().toLowerCase();
+    if (apiStatus == RegistrationStatus.cancelled ||
+        apiStatus == RegistrationStatus.completed ||
+        apiStatus == RegistrationStatus.upcoming) {
+      return apiStatus!;
+    }
     if (normalizedStatus == RegistrationStatus.completed) {
       return RegistrationStatus.completed;
     }
@@ -57,10 +73,24 @@ class RegistrationModel {
     return RegistrationStatus.upcoming;
   }
 
+  /// Whether this registration can be cancelled via `/api/registrations/{id}/cancel`.
+  bool canCancel(EventModel? resolvedEvent) {
+    if (isCancelled) return false;
+    if (apiCanCancel != null) return apiCanCancel!;
+    return effectiveStatus(resolvedEvent) == RegistrationStatus.upcoming;
+  }
+
   String get formattedRegistrationDate =>
       DateFormat('MMM d, yyyy').format(registrationDate);
 
   factory RegistrationModel.fromJson(Map<String, dynamic> json) {
+    final parsedRegDate = DateTime.tryParse(
+      (json['registration_date'] ?? json['registrationDate'] ?? '').toString(),
+    );
+    final localRegDate = parsedRegDate == null
+        ? DateTime.now()
+        : (parsedRegDate.isUtc ? parsedRegDate.toLocal() : parsedRegDate);
+
     return RegistrationModel(
       id: _parseInt(json['id']),
       userId: _parseInt(json['user_id'] ?? json['userId']),
@@ -70,12 +100,17 @@ class RegistrationModel {
       phoneNumber: (json['phone_number'] ?? json['phoneNumber'] ?? '')
           .toString(),
       major: (json['major'] ?? '').toString().trim(),
-      registrationDate: DateTime.tryParse(
-            (json['registration_date'] ?? json['registrationDate'] ?? '')
-                .toString(),
-          ) ??
-          DateTime.now(),
+      registrationDate: localRegDate,
       status: (json['status'] ?? RegistrationStatus.upcoming).toString(),
+      apiEffectiveStatus:
+          json['effective_status']?.toString() ??
+          json['effectiveStatus']?.toString(),
+      apiCanCancel: json['can_cancel'] is bool
+          ? json['can_cancel'] as bool
+          : (json['canCancel'] is bool ? json['canCancel'] as bool : null),
+      user: json['user'] is Map<String, dynamic>
+          ? UserModel.fromJson(json['user'] as Map<String, dynamic>)
+          : null,
       event: json['event'] is Map<String, dynamic>
           ? EventModel.fromJson(json['event'] as Map<String, dynamic>)
           : null,
@@ -93,6 +128,9 @@ class RegistrationModel {
       'major': major,
       'registration_date': registrationDate.toIso8601String(),
       'status': status,
+      if (apiEffectiveStatus != null) 'effective_status': apiEffectiveStatus,
+      if (apiCanCancel != null) 'can_cancel': apiCanCancel,
+      if (user != null) 'user': user!.toJson(),
       if (event != null) 'event': event!.toJson(),
     };
   }
@@ -107,6 +145,9 @@ class RegistrationModel {
     String? major,
     DateTime? registrationDate,
     String? status,
+    String? apiEffectiveStatus,
+    bool? apiCanCancel,
+    UserModel? user,
     EventModel? event,
   }) {
     return RegistrationModel(
@@ -119,6 +160,9 @@ class RegistrationModel {
       major: major ?? this.major,
       registrationDate: registrationDate ?? this.registrationDate,
       status: status ?? this.status,
+      apiEffectiveStatus: apiEffectiveStatus ?? this.apiEffectiveStatus,
+      apiCanCancel: apiCanCancel ?? this.apiCanCancel,
+      user: user ?? this.user,
       event: event ?? this.event,
     );
   }
@@ -136,22 +180,28 @@ class RegistrationModel {
         other.major == major &&
         other.registrationDate == registrationDate &&
         other.status == status &&
+        other.apiEffectiveStatus == apiEffectiveStatus &&
+        other.apiCanCancel == apiCanCancel &&
+        other.user == user &&
         other.event == event;
   }
 
   @override
   int get hashCode => Object.hash(
-        id,
-        userId,
-        eventId,
-        fullName,
-        email,
-        phoneNumber,
-        major,
-        registrationDate,
-        status,
-        event,
-      );
+    id,
+    userId,
+    eventId,
+    fullName,
+    email,
+    phoneNumber,
+    major,
+    registrationDate,
+    status,
+    apiEffectiveStatus,
+    apiCanCancel,
+    user,
+    event,
+  );
 }
 
 int _parseInt(dynamic value, {int fallback = 0}) {

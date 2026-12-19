@@ -1,4 +1,6 @@
-/// Represents an authenticated or registered university user (`users` table).
+import '../services/api_config.dart';
+
+/// Represents a registered university user (`users` table).
 ///
 /// Never stores or exposes plain-text passwords.
 class UserModel {
@@ -7,16 +9,22 @@ class UserModel {
     required this.name,
     required this.email,
     this.role = 'student',
+    this.profilePicture,
+    this.createdAt,
+    this.updatedAt,
   });
 
   final int id;
   final String name;
   final String email;
   final String role;
+  final String? profilePicture;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   /// Human-readable role label for UI display.
   String get roleDisplay {
-    if (role.isEmpty) return 'Student';
+    if (role.isEmpty) return 'Member';
     return '${role[0].toUpperCase()}${role.substring(1).toLowerCase()}';
   }
 
@@ -29,11 +37,28 @@ class UserModel {
   }
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    final parsedCreated = DateTime.tryParse(
+      (json['created_at'] ?? json['createdAt'] ?? '').toString(),
+    );
+    final parsedUpdated = DateTime.tryParse(
+      (json['updated_at'] ?? json['updatedAt'] ?? '').toString(),
+    );
+    final rawPicture =
+        (json['profile_picture'] ?? json['profilePicture'])?.toString().trim();
+    final resolvedPicture = (rawPicture == null || rawPicture.isEmpty)
+        ? null
+        : ApiConfig.resolveMediaUrl(rawPicture);
+
     return UserModel(
       id: _parseInt(json['id']),
       name: (json['name'] ?? '').toString(),
       email: (json['email'] ?? '').toString(),
       role: (json['role'] ?? 'student').toString(),
+      profilePicture: resolvedPicture == null || resolvedPicture.isEmpty
+          ? null
+          : resolvedPicture,
+      createdAt: parsedCreated?.toLocal(),
+      updatedAt: parsedUpdated?.toLocal(),
     );
   }
 
@@ -43,6 +68,9 @@ class UserModel {
       'name': name,
       'email': email,
       'role': role,
+      if (profilePicture != null) 'profile_picture': profilePicture,
+      if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
+      if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
     };
   }
 
@@ -51,12 +79,21 @@ class UserModel {
     String? name,
     String? email,
     String? role,
+    String? profilePicture,
+    bool clearProfilePicture = false,
+    DateTime? createdAt,
+    DateTime? updatedAt,
   }) {
     return UserModel(
       id: id ?? this.id,
       name: name ?? this.name,
       email: email ?? this.email,
       role: role ?? this.role,
+      profilePicture: clearProfilePicture
+          ? null
+          : (profilePicture ?? this.profilePicture),
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -67,11 +104,22 @@ class UserModel {
         other.id == id &&
         other.name == name &&
         other.email == email &&
-        other.role == role;
+        other.role == role &&
+        other.profilePicture == profilePicture &&
+        other.createdAt == createdAt &&
+        other.updatedAt == updatedAt;
   }
 
   @override
-  int get hashCode => Object.hash(id, name, email, role);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    email,
+    role,
+    profilePicture,
+    createdAt,
+    updatedAt,
+  );
 }
 
 int _parseInt(dynamic value, {int fallback = 0}) {

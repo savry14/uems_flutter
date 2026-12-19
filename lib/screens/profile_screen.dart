@@ -3,7 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../apps/app_colors.dart';
 import '../providers/auth_provider.dart';
+import '../providers/theme_provider.dart';
+import '../widgets/profile_avatar.dart';
 import 'edit_profile_screen.dart';
+import 'events_management_screen.dart';
+import 'registrations_management_screen.dart';
+import 'users_management_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -11,94 +16,191 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).value;
     if (user == null) return const SizedBox.shrink();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.lightGrayBorder),
-          ),
-          child: Column(
-            children: [
-              CircleAvatar(
-                radius: 42,
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                child: Text(
-                  user.initials,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: Theme.of(context).colorScheme.primary,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final themeMode = ref.watch(themeProvider);
+
+    return RefreshIndicator(
+      onRefresh: () => ref.read(authProvider.notifier).refreshProfile(),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: scheme.outline),
+            ),
+            child: Column(
+              children: [
+                UserAvatar(
+                  user: user,
+                  radius: 42,
+                  showEditButton: true,
+                ),
+                const SizedBox(height: 14),
+                Text(user.name, style: theme.textTheme.headlineSmall),
+                const SizedBox(height: 4),
+                Text(user.email),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    'User #${user.id}',
+                    style: TextStyle(
+                      color: scheme.onPrimaryContainer,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              Text(user.name, style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 4),
-              Text(user.email),
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: AppColors.lightBlue, borderRadius: BorderRadius.circular(99)),
-                child: Text(user.roleDisplay, style: const TextStyle(color: AppColors.royalBlue, fontSize: 12, fontWeight: FontWeight.w700)),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 28),
-        Text('Account details', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 10),
-        Card(
-          child: Column(
-            children: [
-              _ProfileRow(
-                icon: Icons.person_outline,
-                label: 'Name',
-                value: user.name,
-              ),
-              const Divider(height: 1),
-              _ProfileRow(
-                icon: Icons.email_outlined,
-                label: 'Email',
-                value: user.email,
-              ),
-              const Divider(height: 1),
-              _ProfileRow(
-                icon: Icons.school_outlined,
-                label: 'Role',
-                value: user.roleDisplay,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              ],
             ),
           ),
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+          const SizedBox(height: 24),
+          Text('Account details', style: theme.textTheme.titleLarge),
+          const SizedBox(height: 10),
+          Card(
+            child: Column(
+              children: [
+                _ProfileRow(
+                  icon: Icons.person_outline,
+                  label: 'Name',
+                  value: user.name,
+                ),
+                const Divider(height: 1),
+                _ProfileRow(
+                  icon: Icons.email_outlined,
+                  label: 'Email',
+                  value: user.email,
+                ),
+                const Divider(height: 1),
+                _ProfileRow(
+                  icon: Icons.badge_outlined,
+                  label: 'Account ID',
+                  value: '#${user.id}',
+                ),
+              ],
+            ),
           ),
-          icon: const Icon(Icons.edit_outlined),
-          label: const Text('Edit profile'),
-        ),
-        const SizedBox(height: 12),
-        TextButton.icon(
-          style: TextButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            foregroundColor: Theme.of(context).colorScheme.error,
+          const SizedBox(height: 24),
+          Text('Appearance', style: theme.textTheme.titleLarge),
+          const SizedBox(height: 10),
+          Card(
+            child: Column(
+              children: [
+                _ThemeOptionTile(
+                  icon: Icons.light_mode_outlined,
+                  label: 'Light',
+                  selected: themeMode == ThemeMode.light,
+                  onTap: () => ref
+                      .read(themeProvider.notifier)
+                      .setThemeMode(ThemeMode.light),
+                ),
+                const Divider(height: 1),
+                _ThemeOptionTile(
+                  icon: Icons.dark_mode_outlined,
+                  label: 'Dark',
+                  selected: themeMode == ThemeMode.dark,
+                  onTap: () => ref
+                      .read(themeProvider.notifier)
+                      .setThemeMode(ThemeMode.dark),
+                ),
+                const Divider(height: 1),
+                _ThemeOptionTile(
+                  icon: Icons.brightness_auto_outlined,
+                  label: 'System Default',
+                  selected: themeMode == ThemeMode.system,
+                  onTap: () => ref
+                      .read(themeProvider.notifier)
+                      .setThemeMode(ThemeMode.system),
+                ),
+              ],
+            ),
           ),
-          onPressed: () => _logout(context, ref),
-          icon: const Icon(Icons.logout),
-          label: const Text('Log out'),
+          const SizedBox(height: 24),
+          Text('Management', style: theme.textTheme.titleLarge),
+          const SizedBox(height: 10),
+          Card(
+            child: Column(
+              children: [
+                _ManagementTile(
+                  icon: Icons.manage_accounts_outlined,
+                  title: 'User Management',
+                  subtitle: 'Create, view, edit, and delete users',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const UsersManagementScreen(),
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                _ManagementTile(
+                  icon: Icons.event_available_outlined,
+                  title: 'Event Management',
+                  subtitle: 'Create, update, search, and delete events',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const EventsManagementScreen(),
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                _ManagementTile(
+                  icon: Icons.assignment_ind_outlined,
+                  title: 'Registration Management',
+                  subtitle: 'Create, edit, cancel, and delete registrations',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const RegistrationsManagementScreen(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+            ),
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Edit profile'),
+          ),
+          const SizedBox(height: 12),
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => _logout(context, ref),
+            icon: const Icon(Icons.logout),
+            label: const Text('Log out'),
+          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -117,22 +219,89 @@ class _ProfileRow extends StatelessWidget {
   final String label;
   final String value;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
-    child: Row(
-      children: [
-        Icon(icon, color: Theme.of(context).colorScheme.primary),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: Theme.of(context).textTheme.bodySmall),
-              Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
-            ],
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final iconColor = isDark ? AppColors.darkRoyalBlue : AppColors.royalBlue;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Icon(icon, color: iconColor),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  value,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeOptionTile extends StatelessWidget {
+  const _ThemeOptionTile({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? AppColors.darkRoyalBlue : AppColors.royalBlue;
+    return ListTile(
+      leading: Icon(icon, color: accent),
+      title: Text(
+        label,
+        style: TextStyle(
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
         ),
-      ],
-    ),
-  );
+      ),
+      trailing: selected
+          ? Icon(Icons.check_circle_rounded, color: accent)
+          : const Icon(Icons.radio_button_unchecked),
+      onTap: onTap,
+    );
+  }
+}
+
+class _ManagementTile extends StatelessWidget {
+  const _ManagementTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? AppColors.darkRoyalBlue : AppColors.royalBlue;
+    return ListTile(
+      leading: Icon(icon, color: accent),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
+    );
+  }
 }

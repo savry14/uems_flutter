@@ -89,6 +89,8 @@ class EventCard extends StatelessWidget {
   }
 
   Widget _buildDetails(BuildContext context, {bool includeDescription = false}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentBlue = isDark ? AppColors.darkRoyalBlue : AppColors.royalBlue;
     final availability = event.isPast
         ? 'Completed'
         : event.isFull
@@ -96,7 +98,7 @@ class EventCard extends StatelessWidget {
         : '${event.remainingSpots} spots left';
     final availabilityColor = event.isFull || event.isPast
         ? Theme.of(context).colorScheme.error
-        : Theme.of(context).colorScheme.primary;
+        : accentBlue;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,10 +141,10 @@ class EventCard extends StatelessWidget {
             children: [
               _AvailabilityBadge(label: availability, color: availabilityColor),
               trailing ??
-                  const Icon(
+                  Icon(
                     Icons.arrow_forward_rounded,
                     size: 18,
-                    color: AppColors.royalBlue,
+                    color: accentBlue,
                   ),
             ],
           ),
@@ -179,16 +181,17 @@ class _DetailLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final smallStyle = Theme.of(context).textTheme.bodySmall;
     return Row(
       children: [
-        Icon(icon, size: 15, color: AppColors.muted),
+        Icon(icon, size: 15, color: smallStyle?.color),
         const SizedBox(width: 5),
         Expanded(
           child: Text(
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall,
+            style: smallStyle,
           ),
         ),
       ],

@@ -39,14 +39,14 @@ class MyApp extends ConsumerWidget {
 
   ThemeData _buildTheme(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final primaryColor = isDark ? AppColors.darkRoyalBlue : AppColors.royalBlue;
+    final accentColor = isDark ? AppColors.darkRoyalBlue : AppColors.royalBlue;
     final containerColor =
         isDark ? AppColors.darkRoyalBlueContainer : AppColors.lightBlue;
     final onContainerColor =
         isDark ? AppColors.royalBlueSoft : AppColors.royalBlue;
     final surfaceColor = isDark ? AppColors.darkSurface : AppColors.white;
     final backgroundColor =
-        isDark ? AppColors.darkBackground : AppColors.pageBackground;
+        isDark ? AppColors.darkBackground : AppColors.white;
     final inkColor = isDark ? AppColors.darkInk : AppColors.ink;
     final secondaryColor = isDark ? AppColors.darkSlate : AppColors.slateGray;
     final mutedColor = isDark ? AppColors.darkMuted : AppColors.muted;
@@ -56,8 +56,8 @@ class MyApp extends ConsumerWidget {
 
     final scheme = ColorScheme(
       brightness: brightness,
-      primary: primaryColor,
-      onPrimary: isDark ? AppColors.darkBackground : AppColors.white,
+      primary: AppColors.royalBlue,
+      onPrimary: AppColors.white,
       primaryContainer: containerColor,
       onPrimaryContainer: onContainerColor,
       secondary: secondaryColor,
@@ -152,7 +152,7 @@ class MyApp extends ConsumerWidget {
         fillColor: surfaceColor,
         hintStyle: TextStyle(color: mutedColor),
         labelStyle: TextStyle(color: secondaryColor),
-        floatingLabelStyle: TextStyle(color: primaryColor),
+        floatingLabelStyle: TextStyle(color: accentColor),
         prefixIconColor: secondaryColor,
         suffixIconColor: secondaryColor,
         contentPadding: const EdgeInsets.symmetric(
@@ -170,7 +170,7 @@ class MyApp extends ConsumerWidget {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(
-            color: primaryColor,
+            color: accentColor,
             width: 2,
           ),
         ),
@@ -190,7 +190,7 @@ class MyApp extends ConsumerWidget {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: primaryColor,
+          foregroundColor: accentColor,
           backgroundColor: surfaceColor,
           side: BorderSide(color: borderColor),
           minimumSize: const Size.fromHeight(54),
@@ -200,7 +200,7 @@ class MyApp extends ConsumerWidget {
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: primaryColor),
+        style: TextButton.styleFrom(foregroundColor: accentColor),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surfaceColor,
@@ -209,14 +209,14 @@ class MyApp extends ConsumerWidget {
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             color: states.contains(WidgetState.selected)
-                ? primaryColor
+                ? accentColor
                 : secondaryColor,
           ),
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             color: states.contains(WidgetState.selected)
-                ? primaryColor
+                ? accentColor
                 : secondaryColor,
             fontSize: 12,
             fontWeight: FontWeight.w700,
@@ -228,8 +228,8 @@ class MyApp extends ConsumerWidget {
         selectedColor: containerColor,
         side: BorderSide(color: borderColor),
         labelStyle: TextStyle(color: secondaryColor),
-        secondaryLabelStyle: TextStyle(color: primaryColor),
-        iconTheme: IconThemeData(color: primaryColor),
+        secondaryLabelStyle: TextStyle(color: onContainerColor),
+        iconTheme: IconThemeData(color: accentColor),
       ),
       dividerTheme: DividerThemeData(color: borderColor),
       dialogTheme: DialogThemeData(
@@ -242,12 +242,12 @@ class MyApp extends ConsumerWidget {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor:
-            isDark ? AppColors.darkSurfaceElevated : AppColors.royalBlue,
+            isDark ? AppColors.darkSurface : AppColors.royalBlue,
         contentTextStyle: const TextStyle(color: AppColors.white),
         behavior: SnackBarBehavior.floating,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: primaryColor,
+        color: accentColor,
       ),
     );
   }

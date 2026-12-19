@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/user_model.dart';
+import '../services/api_auth_service.dart';
 import '../services/auth_service.dart';
 
-final authServiceProvider = Provider<AuthService>((ref) => MockAuthService());
+final authServiceProvider = Provider<AuthService>((ref) => ApiAuthService());
 
 final authProvider = AsyncNotifierProvider<AuthController, UserModel?>(
   AuthController.new,
@@ -20,20 +21,23 @@ class AuthController extends AsyncNotifier<UserModel?> {
     state = await AsyncValue.guard(_service.getCurrentUser);
   }
 
+  Future<void> refreshProfile() async {
+    final user = await _service.getCurrentUser();
+    state = AsyncData(user);
+  }
+
   Future<void> login(String email, String password) async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(
-      () => _service.login(email: email, password: password),
-    );
-    _throwStateError();
+    final user = await _service.login(email: email, password: password);
+    state = AsyncData(user);
   }
 
   Future<void> register(String name, String email, String password) async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(
-      () => _service.register(name: name, email: email, password: password),
+    final user = await _service.register(
+      name: name,
+      email: email,
+      password: password,
     );
-    _throwStateError();
+    state = AsyncData(user);
   }
 
   Future<void> logout() async {
@@ -48,20 +52,17 @@ class AuthController extends AsyncNotifier<UserModel?> {
     final currentUser = state.value;
     if (currentUser == null) return;
 
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(
-      () => _service.updateProfile(
-        userId: currentUser.id,
-        name: name,
-        email: email,
-      ),
+    final updated = await _service.updateProfile(
+      userId: currentUser.id,
+      name: name,
+      email: email,
     );
-    _throwStateError();
+    state = AsyncData(updated);
   }
 
-  void _throwStateError() {
-    if (state.hasError) {
-      Error.throwWithStackTrace(state.error!, state.stackTrace!);
-    }
+  void syncUser(UserModel updatedUser) {
+    final currentUser = state.value;
+    if (currentUser == null || currentUser.id != updatedUser.id) return;
+    state = AsyncData(updatedUser);
   }
 }

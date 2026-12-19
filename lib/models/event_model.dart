@@ -1,37 +1,37 @@
 import 'package:intl/intl.dart';
 
-/// Supported university event categories.
+import '../services/api_config.dart';
+
+/// Supported university event categories matching the Laravel `Event::CATEGORIES`.
 class EventCategory {
   EventCategory._();
 
   static const String all = 'All';
-  static const String technology = 'Technology';
-  static const String education = 'Education';
   static const String workshop = 'Workshop';
   static const String seminar = 'Seminar';
+  static const String sports = 'Sports';
+  static const String others = 'Others';
+
+  // Legacy category constants preserved for backward compatibility with unit tests.
+  static const String technology = 'Technology';
+  static const String education = 'Education';
   static const String competition = 'Competition';
   static const String career = 'Career';
   static const String universityActivities = 'University Activities';
 
   static const List<String> browseFilters = [
     all,
-    technology,
-    education,
     workshop,
     seminar,
-    competition,
-    career,
-    universityActivities,
+    sports,
+    others,
   ];
 
   static const List<String> homeCategories = [
-    technology,
-    education,
     workshop,
     seminar,
-    competition,
-    career,
-    universityActivities,
+    sports,
+    others,
   ];
 }
 
@@ -50,6 +50,7 @@ class EventModel {
     required this.capacity,
     this.registeredCount = 0,
     this.isFeatured = false,
+    this.isUpcoming,
   });
 
   final int id;
@@ -64,6 +65,7 @@ class EventModel {
   final int capacity;
   final int registeredCount;
   final bool isFeatured;
+  final bool? isUpcoming;
 
   int get remainingSpots => (capacity - registeredCount).clamp(0, capacity);
 
@@ -72,8 +74,10 @@ class EventModel {
   double get occupancyRatio =>
       capacity <= 0 ? 1.0 : (registeredCount / capacity).clamp(0.0, 1.0);
 
-  /// True when the event date is strictly before today's calendar date.
+  /// True when the event has ended according to the API `is_upcoming` flag,
+  /// or when the event date is strictly before today's calendar date.
   bool get isPast {
+    if (isUpcoming != null) return !isUpcoming!;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final eventDay = DateTime(date.year, date.month, date.day);
@@ -89,23 +93,36 @@ class EventModel {
   String get capacityText => '$registeredCount / $capacity seats';
 
   factory EventModel.fromJson(Map<String, dynamic> json) {
+    final rawDate = (json['date'] ?? '').toString();
+    final parsedDate = DateTime.tryParse(rawDate);
+    final localDate = parsedDate == null
+        ? DateTime.now()
+        : (parsedDate.isUtc ? parsedDate.toLocal() : parsedDate);
+
     return EventModel(
       id: _parseInt(json['id']),
       title: (json['title'] ?? '').toString(),
-      category: (json['category'] ?? EventCategory.universityActivities)
-          .toString(),
+      category: (json['category'] ?? EventCategory.others).toString(),
       description: (json['description'] ?? '').toString(),
-      image: (json['image'] ?? '').toString(),
-      date:
-          DateTime.tryParse((json['date'] ?? '').toString()) ?? DateTime.now(),
-      startTime: (json['start_time'] ?? json['startTime'] ?? '').toString(),
-      endTime: (json['end_time'] ?? json['endTime'] ?? '').toString(),
+      image: ApiConfig.resolveMediaUrl(json['image']?.toString()),
+      date: localDate,
+      startTime: _formatTime(
+        (json['start_time'] ?? json['startTime'] ?? '').toString(),
+      ),
+      endTime: _formatTime(
+        (json['end_time'] ?? json['endTime'] ?? '').toString(),
+      ),
       location: (json['location'] ?? '').toString(),
-      capacity: _parseInt(json['capacity']),
+      capacity: _parseInt(json['seats'] ?? json['capacity']),
       registeredCount: _parseInt(
-        json['registered_count'] ?? json['registeredCount'],
+        json['registration_count'] ??
+            json['registered_count'] ??
+            json['registeredCount'],
       ),
       isFeatured: json['is_featured'] == true || json['isFeatured'] == true,
+      isUpcoming: json['is_upcoming'] is bool
+          ? json['is_upcoming'] as bool
+          : (json['isUpcoming'] is bool ? json['isUpcoming'] as bool : null),
     );
   }
 
@@ -120,9 +137,12 @@ class EventModel {
       'start_time': startTime,
       'end_time': endTime,
       'location': location,
+      'seats': capacity,
       'capacity': capacity,
+      'registration_count': registeredCount,
       'registered_count': registeredCount,
       'is_featured': isFeatured,
+      if (isUpcoming != null) 'is_upcoming': isUpcoming,
     };
   }
 
@@ -139,6 +159,7 @@ class EventModel {
     int? capacity,
     int? registeredCount,
     bool? isFeatured,
+    bool? isUpcoming,
   }) {
     return EventModel(
       id: id ?? this.id,
@@ -153,6 +174,7 @@ class EventModel {
       capacity: capacity ?? this.capacity,
       registeredCount: registeredCount ?? this.registeredCount,
       isFeatured: isFeatured ?? this.isFeatured,
+      isUpcoming: isUpcoming ?? this.isUpcoming,
     );
   }
 
@@ -171,7 +193,8 @@ class EventModel {
         other.location == location &&
         other.capacity == capacity &&
         other.registeredCount == registeredCount &&
-        other.isFeatured == isFeatured;
+        other.isFeatured == isFeatured &&
+        other.isUpcoming == isUpcoming;
   }
 
   @override
@@ -188,6 +211,7 @@ class EventModel {
     capacity,
     registeredCount,
     isFeatured,
+    isUpcoming,
   );
 }
 
@@ -195,4 +219,17 @@ int _parseInt(dynamic value, {int fallback = 0}) {
   if (value is int) return value;
   if (value is num) return value.toInt();
   return int.tryParse(value?.toString() ?? '') ?? fallback;
+}
+
+String _formatTime(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return '';
+  final match = RegExp(r'^(\d{1,2}):(\d{2})(?::(\d{2}))?$').firstMatch(trimmed);
+  if (match == null) return trimmed;
+  final hour = int.tryParse(match.group(1)!);
+  final minute = int.tryParse(match.group(2)!);
+  if (hour == null || minute == null || hour > 23 || minute > 59) {
+    return trimmed;
+  }
+  return DateFormat('hh:mm a').format(DateTime(2000, 1, 1, hour, minute));
 }

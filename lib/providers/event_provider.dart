@@ -1,13 +1,32 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/event_model.dart';
+import '../services/api_event_service.dart';
 import '../services/event_service.dart';
 
-final eventServiceProvider = Provider<EventService>((ref) => MockEventService());
+final eventServiceProvider = Provider<EventService>((ref) => ApiEventService());
 
 final eventProvider = AsyncNotifierProvider<EventController, List<EventModel>>(
   EventController.new,
 );
+
+final eventDetailsProvider = FutureProvider.autoDispose.family<EventModel, int>(
+  (ref, eventId) => ref.read(eventServiceProvider).getEventDetails(eventId),
+);
+
+final selectedEventCategoryProvider =
+    NotifierProvider<SelectedEventCategoryController, String>(
+      SelectedEventCategoryController.new,
+    );
+
+class SelectedEventCategoryController extends Notifier<String> {
+  @override
+  String build() => EventCategory.all;
+
+  void select(String category) {
+    state = category;
+  }
+}
 
 class EventController extends AsyncNotifier<List<EventModel>> {
   EventService get _service => ref.read(eventServiceProvider);
@@ -26,5 +45,66 @@ class EventController extends AsyncNotifier<List<EventModel>> {
 
   Future<EventModel> details(int eventId) {
     return _service.getEventDetails(eventId);
+  }
+
+  Future<EventModel> createEvent({
+    required String title,
+    required String category,
+    required String description,
+    required String date,
+    required String startTime,
+    required String endTime,
+    required String location,
+    required int seats,
+    String? imagePath,
+  }) async {
+    final created = await _service.createEvent(
+      title: title,
+      category: category,
+      description: description,
+      date: date,
+      startTime: startTime,
+      endTime: endTime,
+      location: location,
+      seats: seats,
+      imagePath: imagePath,
+    );
+    await refresh();
+    return created;
+  }
+
+  Future<EventModel> updateEvent({
+    required int eventId,
+    required String title,
+    required String category,
+    required String description,
+    required String date,
+    required String startTime,
+    required String endTime,
+    required String location,
+    required int seats,
+    String? imagePath,
+  }) async {
+    final updated = await _service.updateEvent(
+      eventId: eventId,
+      title: title,
+      category: category,
+      description: description,
+      date: date,
+      startTime: startTime,
+      endTime: endTime,
+      location: location,
+      seats: seats,
+      imagePath: imagePath,
+    );
+    await refresh();
+    ref.invalidate(eventDetailsProvider(eventId));
+    return updated;
+  }
+
+  Future<void> deleteEvent(int eventId) async {
+    await _service.deleteEvent(eventId);
+    await refresh();
+    ref.invalidate(eventDetailsProvider(eventId));
   }
 }

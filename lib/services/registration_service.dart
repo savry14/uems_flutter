@@ -18,6 +18,37 @@ class RegistrationException implements Exception {
 abstract interface class RegistrationService {
   Future<List<RegistrationModel>> getUserRegistrations(int userId);
 
+  Future<List<RegistrationModel>> getAllRegistrations({
+    int? userId,
+    int? eventId,
+    String? status,
+    String? search,
+  });
+
+  Future<RegistrationModel> getRegistrationDetails(int registrationId);
+
+  Future<RegistrationModel> createRegistration({
+    required int userId,
+    required int eventId,
+    required String fullName,
+    required String email,
+    required String phoneNumber,
+    String major = '',
+  });
+
+  Future<RegistrationModel> updateRegistration({
+    required int registrationId,
+    required int userId,
+    required int eventId,
+    required String fullName,
+    required String email,
+    required String phoneNumber,
+    String major = '',
+    String? status,
+  });
+
+  Future<void> deleteRegistration(int registrationId);
+
   Future<RegistrationModel> registerForEvent({
     required int userId,
     required int eventId,
@@ -43,12 +74,11 @@ abstract interface class RegistrationService {
 /// In-memory mock implementation of [RegistrationService].
 class MockRegistrationService implements RegistrationService {
   MockRegistrationService({
-    required EventService eventService,
+    required this.eventService,
     this.networkDelay = const Duration(milliseconds: 220),
-  })  : _eventService = eventService,
-        _registrations = _createSeedRegistrations();
+  }) : _registrations = _createSeedRegistrations();
 
-  final EventService _eventService;
+  final EventService eventService;
   final Duration networkDelay;
   final List<RegistrationModel> _registrations;
   int _nextId = 6;
@@ -123,7 +153,7 @@ class MockRegistrationService implements RegistrationService {
   @override
   Future<List<RegistrationModel>> getUserRegistrations(int userId) async {
     await _simulateDelay();
-    final events = await _eventService.getEvents();
+    final events = await eventService.getEvents();
     final eventById = {for (final e in events) e.id: e};
 
     return _registrations
@@ -134,6 +164,125 @@ class MockRegistrationService implements RegistrationService {
           ),
         )
         .toList(growable: false);
+  }
+
+  @override
+  Future<List<RegistrationModel>> getAllRegistrations({
+    int? userId,
+    int? eventId,
+    String? status,
+    String? search,
+  }) async {
+    await _simulateDelay();
+    final events = await eventService.getEvents();
+    final eventById = {for (final e in events) e.id: e};
+    final query = search?.trim().toLowerCase() ?? '';
+
+    return _registrations
+        .map((r) => r.copyWith(event: eventById[r.eventId] ?? r.event))
+        .where((r) {
+          if (userId != null && r.userId != userId) return false;
+          if (eventId != null && r.eventId != eventId) return false;
+          if (status != null &&
+              status.isNotEmpty &&
+              r.effectiveStatus(r.event) != status) {
+            return false;
+          }
+          if (query.isNotEmpty) {
+            final matches = r.fullName.toLowerCase().contains(query) ||
+                r.email.toLowerCase().contains(query) ||
+                r.phoneNumber.toLowerCase().contains(query) ||
+                r.major.toLowerCase().contains(query) ||
+                (r.event?.title.toLowerCase().contains(query) ?? false);
+            if (!matches) return false;
+          }
+          return true;
+        })
+        .toList(growable: false);
+  }
+
+  @override
+  Future<RegistrationModel> getRegistrationDetails(int registrationId) async {
+    await _simulateDelay();
+    final events = await eventService.getEvents();
+    final eventById = {for (final e in events) e.id: e};
+    final index = _registrations.indexWhere((r) => r.id == registrationId);
+    if (index == -1) {
+      throw const RegistrationException('Registration record not found.');
+    }
+    final r = _registrations[index];
+    return r.copyWith(event: eventById[r.eventId] ?? r.event);
+  }
+
+  @override
+  Future<RegistrationModel> createRegistration({
+    required int userId,
+    required int eventId,
+    required String fullName,
+    required String email,
+    required String phoneNumber,
+    String major = '',
+  }) {
+    return registerForEvent(
+      userId: userId,
+      eventId: eventId,
+      fullName: fullName,
+      email: email,
+      phoneNumber: phoneNumber,
+      major: major,
+    );
+  }
+
+  @override
+  Future<RegistrationModel> updateRegistration({
+    required int registrationId,
+    required int userId,
+    required int eventId,
+    required String fullName,
+    required String email,
+    required String phoneNumber,
+    String major = '',
+    String? status,
+  }) async {
+    await _simulateDelay();
+    final index = _registrations.indexWhere((r) => r.id == registrationId);
+    if (index == -1) {
+      throw const RegistrationException('Registration record not found.');
+    }
+    final existing = _registrations[index];
+    final duplicate = _registrations.any(
+      (r) => r.id != registrationId && r.userId == userId && r.eventId == eventId,
+    );
+    if (duplicate) {
+      throw const RegistrationException(
+        'This user already has a registration for the selected event.',
+      );
+    }
+    final updated = existing.copyWith(
+      userId: userId,
+      eventId: eventId,
+      fullName: fullName.trim(),
+      email: email.trim().toLowerCase(),
+      phoneNumber: phoneNumber.trim(),
+      major: major.trim(),
+      status: status ?? existing.status,
+      event: await eventService.getEventDetails(eventId),
+    );
+    _registrations[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> deleteRegistration(int registrationId) async {
+    await _simulateDelay();
+    final index = _registrations.indexWhere((r) => r.id == registrationId);
+    if (index == -1) {
+      throw const RegistrationException('Registration record not found.');
+    }
+    final removed = _registrations.removeAt(index);
+    if (!removed.isCancelled) {
+      await eventService.adjustRegisteredCount(removed.eventId, -1);
+    }
   }
 
   @override
@@ -164,7 +313,7 @@ class MockRegistrationService implements RegistrationService {
       throw RegistrationException(majorError);
     }
 
-    final event = await _eventService.getEventDetails(eventId);
+    final event = await eventService.getEventDetails(eventId);
     if (event.isPast) {
       throw const RegistrationException(
         'Registration is closed for past events.',
@@ -186,8 +335,8 @@ class MockRegistrationService implements RegistrationService {
       );
     }
 
-    await _eventService.adjustRegisteredCount(eventId, 1);
-    final updatedEvent = await _eventService.getEventDetails(eventId);
+    await eventService.adjustRegisteredCount(eventId, 1);
+    final updatedEvent = await eventService.getEventDetails(eventId);
 
     final registration = RegistrationModel(
       id: _nextId++,
@@ -226,15 +375,15 @@ class MockRegistrationService implements RegistrationService {
       );
     }
 
-    final event = await _eventService.getEventDetails(existing.eventId);
+    final event = await eventService.getEventDetails(existing.eventId);
     if (event.isPast) {
       throw const RegistrationException(
         'Completed events cannot be cancelled.',
       );
     }
 
-    await _eventService.adjustRegisteredCount(existing.eventId, -1);
-    final updatedEvent = await _eventService.getEventDetails(existing.eventId);
+    await eventService.adjustRegisteredCount(existing.eventId, -1);
+    final updatedEvent = await eventService.getEventDetails(existing.eventId);
 
     final cancelled = existing.copyWith(
       status: RegistrationStatus.cancelled,
@@ -256,7 +405,7 @@ class MockRegistrationService implements RegistrationService {
 
   @override
   Future<int> getAvailableCapacity(int eventId) async {
-    final event = await _eventService.getEventDetails(eventId);
+    final event = await eventService.getEventDetails(eventId);
     return event.remainingSpots;
   }
 }

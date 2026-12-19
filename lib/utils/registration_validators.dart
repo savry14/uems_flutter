@@ -43,11 +43,11 @@ abstract final class RegistrationValidators {
     return null;
   }
 
-  /// Validates the required major / department field.
+  /// Validates the optional major / department field.
   static String? validateMajor(String? value) {
     final trimmed = value?.trim() ?? '';
     if (trimmed.isEmpty) {
-      return 'Major / Department is required';
+      return null;
     }
     if (trimmed.length < 2) {
       return 'Major / Department must be at least 2 characters';

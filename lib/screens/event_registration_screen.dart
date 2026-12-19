@@ -102,8 +102,10 @@ class _EventRegistrationScreenState
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.white,
-                    border: Border.all(color: AppColors.lightGrayBorder),
+                    color: Theme.of(context).colorScheme.surface,
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
                     borderRadius: BorderRadius.circular(22),
                   ),
                   child: Column(
@@ -151,7 +153,7 @@ class _EventRegistrationScreenState
                         textCapitalization: TextCapitalization.words,
                         textInputAction: TextInputAction.done,
                         decoration: const InputDecoration(
-                          labelText: 'Major / Department *',
+                          labelText: 'Major / Department (optional)',
                           hintText: 'e.g. Computer Science',
                           prefixIcon: Icon(Icons.school_outlined),
                         ),
@@ -191,37 +193,42 @@ class _EventSummaryBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.lightBlue,
+        color: scheme.primaryContainer,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.royalBlueSoft),
+        border: Border.all(
+          color: isDark ? scheme.outline : AppColors.royalBlueSoft,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             event.title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.royalBlueDark,
-                  fontWeight: FontWeight.w800,
-                ),
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: isDark ? scheme.onSurface : AppColors.royalBlueDark,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
             '${event.formattedDate} · ${event.timeRange}',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.royalBlue,
-                  fontWeight: FontWeight.w600,
-                ),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onPrimaryContainer,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
             event.location,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.slateGray,
-                ),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),

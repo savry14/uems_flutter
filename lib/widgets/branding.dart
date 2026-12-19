@@ -10,7 +10,10 @@ class NumBrand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = light ? Colors.white : Theme.of(context).colorScheme.primary;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final color = light
+        ? Colors.white
+        : (isDark ? AppColors.darkRoyalBlue : Theme.of(context).colorScheme.primary);
     final size = compact ? 36.0 : 48.0;
 
     return Row(
@@ -26,13 +29,17 @@ class NumBrand extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        Text(
-          'NUM Events',
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.w800,
-            fontSize: compact ? 20 : 27,
-            letterSpacing: -.5,
+        Flexible(
+          child: Text(
+            'NUM Events',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w800,
+              fontSize: compact ? 20 : 27,
+              letterSpacing: -.5,
+            ),
           ),
         ),
       ],
@@ -54,6 +61,7 @@ class AppEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -63,14 +71,14 @@ class AppEmptyState extends StatelessWidget {
             Container(
               width: 76,
               height: 76,
-              decoration: const BoxDecoration(
-                color: AppColors.lightBlue,
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
                 size: 36,
-                color: AppColors.royalBlue,
+                color: scheme.onPrimaryContainer,
               ),
             ),
             const SizedBox(height: 16),
@@ -119,42 +127,45 @@ class AppLoadingList extends StatelessWidget {
   final int count;
 
   @override
-  Widget build(BuildContext context) => ListView.separated(
-    padding: const EdgeInsets.all(20),
-    itemCount: count,
-    separatorBuilder: (_, _) => const SizedBox(height: 12),
-    itemBuilder: (_, _) => Container(
-      height: 130,
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.lightGrayBorder),
-      ),
-      child: const Padding(
-        padding: EdgeInsets.all(14),
-        child: Row(
-          children: [
-            _SkeletonBox(width: 102, height: double.infinity),
-            SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _SkeletonBox(width: 150, height: 16),
-                  SizedBox(height: 12),
-                  _SkeletonBox(width: 110, height: 12),
-                  SizedBox(height: 8),
-                  _SkeletonBox(width: 130, height: 12),
-                  Spacer(),
-                  _SkeletonBox(width: 80, height: 11),
-                ],
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListView.separated(
+      padding: const EdgeInsets.all(20),
+      itemCount: count,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (_, _) => Container(
+        height: 130,
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: scheme.outline),
+        ),
+        child: const Padding(
+          padding: EdgeInsets.all(14),
+          child: Row(
+            children: [
+              _SkeletonBox(width: 102, height: double.infinity),
+              SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _SkeletonBox(width: 150, height: 16),
+                    SizedBox(height: 12),
+                    _SkeletonBox(width: 110, height: 12),
+                    SizedBox(height: 8),
+                    _SkeletonBox(width: 130, height: 12),
+                    Spacer(),
+                    _SkeletonBox(width: 80, height: 11),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _SkeletonBox extends StatelessWidget {
@@ -167,7 +178,7 @@ class _SkeletonBox extends StatelessWidget {
     width: width,
     height: height,
     decoration: BoxDecoration(
-      color: AppColors.lightBlue,
+      color: Theme.of(context).colorScheme.primaryContainer,
       borderRadius: BorderRadius.circular(8),
     ),
   );

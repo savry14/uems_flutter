@@ -24,18 +24,36 @@ class RegisteredScreen extends ConsumerWidget {
 
     return data.when(
       loading: () => const AppLoadingList(),
-      error: (e, _) => AppEmptyState(
-        title: 'Could not load registrations',
-        message: 'Pull down to try again.\n${e.toString()}',
-        icon: Icons.cloud_off_outlined,
+      error: (e, _) => RefreshIndicator(
+        onRefresh: () => ref.read(registrationProvider.notifier).refresh(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            const SizedBox(height: 80),
+            AppEmptyState(
+              title: 'Could not load registrations',
+              message: 'Pull down to try again.\n${e.toString()}',
+              icon: Icons.cloud_off_outlined,
+            ),
+          ],
+        ),
       ),
       data: (registrations) {
         final shown = registrations.where((r) => !r.isCancelled).toList();
         if (shown.isEmpty) {
-          return const AppEmptyState(
-            title: 'No registrations yet',
-            message: 'Register for an event to see it here.',
-            icon: Icons.bookmark_border,
+          return RefreshIndicator(
+            onRefresh: () => ref.read(registrationProvider.notifier).refresh(),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [
+                SizedBox(height: 80),
+                AppEmptyState(
+                  title: 'No registrations yet',
+                  message: 'Register for an event to see it here.',
+                  icon: Icons.bookmark_border,
+                ),
+              ],
+            ),
           );
         }
         return RefreshIndicator(
@@ -96,10 +114,20 @@ class _StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final (label, color) = switch (status) {
-      RegistrationStatus.completed => ('Completed', AppColors.royalBlue),
-      RegistrationStatus.cancelled => ('Cancelled', AppColors.danger),
-      _ => ('Upcoming', AppColors.success),
+      RegistrationStatus.completed => (
+        'Completed',
+        isDark ? AppColors.darkRoyalBlue : AppColors.royalBlue,
+      ),
+      RegistrationStatus.cancelled => (
+        'Cancelled',
+        isDark ? AppColors.darkDanger : AppColors.danger,
+      ),
+      _ => (
+        'Upcoming',
+        isDark ? AppColors.darkSuccess : AppColors.success,
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

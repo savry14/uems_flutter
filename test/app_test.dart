@@ -83,7 +83,7 @@ void main() {
         isNull,
       );
 
-      expect(RegistrationValidators.validateMajor(''), isNotNull);
+      expect(RegistrationValidators.validateMajor(''), isNull);
       expect(RegistrationValidators.validateMajor('A'), isNotNull);
       expect(
         RegistrationValidators.validateMajor('Information Systems'),
@@ -126,7 +126,7 @@ void main() {
       );
       final cancelled = await registrations.cancelRegistration(registrationId: registration.id, userId: 1); expect(cancelled.isCancelled, isTrue);
     });
-    test('rejects invalid registration contact fields or blank major', () async {
+    test('rejects invalid registration contact fields and allows optional major', () async {
       await expectLater(
         registrations.registerForEvent(
           userId: 1,
@@ -149,17 +149,15 @@ void main() {
         ),
         throwsA(isA<RegistrationException>()),
       );
-      await expectLater(
-        registrations.registerForEvent(
-          userId: 1,
-          eventId: 1,
-          fullName: 'Sokha Chan',
-          email: 'sokha.chan@num.edu.kh',
-          phoneNumber: '012 345 678',
-          major: '   ',
-        ),
-        throwsA(isA<RegistrationException>()),
+      final optionalMajorReg = await registrations.registerForEvent(
+        userId: 1,
+        eventId: 1,
+        fullName: 'Sokha Chan',
+        email: 'sokha.chan@num.edu.kh',
+        phoneNumber: '012 345 678',
+        major: '   ',
       );
+      expect(optionalMajorReg.major, '');
     });
     test('prevents registration for a full event', () async {
       await expectLater(

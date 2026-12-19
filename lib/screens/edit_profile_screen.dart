@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../apps/app_colors.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/profile_avatar.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -76,6 +77,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final user = ref.watch(authProvider).value;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Edit profile'),
@@ -86,6 +88,16 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
+              if (user != null) ...[
+                Center(
+                  child: UserAvatar(
+                    user: user,
+                    radius: 42,
+                    showEditButton: true,
+                  ),
+                ),
+                const SizedBox(height: 18),
+              ],
               Text(
                 'Keep your NUM Events account details current.',
                 style: Theme.of(context).textTheme.bodyLarge,
