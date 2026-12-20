@@ -215,13 +215,13 @@ class _RegistrationsManagementScreenState
     return Scaffold(
       appBar: AppBar(
         title: const Text('Registration Management'),
-        actions: [
-          IconButton(
-            tooltip: 'Add registration',
-            onPressed: () => _openForm(),
-            icon: const Icon(Icons.add_circle_outline),
-          ),
-        ],
+        // actions: [
+        //   IconButton(
+        //     tooltip: 'Add registration',
+        //     onPressed: () => _openForm(),
+        //     icon: const Icon(Icons.add_circle_outline),
+        //   ),
+        // ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),

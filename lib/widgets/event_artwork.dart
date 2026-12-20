@@ -56,10 +56,21 @@ class EventArtwork extends StatelessWidget {
     );
     final image = event.image.trim();
     if (image.isEmpty) return fallback;
-    if (image.startsWith('http://') || image.startsWith('https://')) {
-      return Image.network(image, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback);
-    }
-    return Image.asset(image, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback);
+    return Image.network(
+      image,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) return child;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            fallback,
+            const Center(child: CircularProgressIndicator()),
+          ],
+        );
+      },
+      errorBuilder: (_, _, _) => fallback,
+    );
   }
 
   IconData _iconFor(String category) {

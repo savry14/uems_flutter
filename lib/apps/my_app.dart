@@ -8,7 +8,7 @@ import '../screens/home_screen.dart';
 import '../screens/welcome_screen.dart';
 import '../widgets/branding.dart';
 
-/// Allows user-feedback messages to survive navigation between screens.
+
 final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
 class MyApp extends ConsumerWidget {

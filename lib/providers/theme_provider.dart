@@ -15,7 +15,8 @@ class ThemeController extends Notifier<ThemeMode> {
   @override
   ThemeMode build() {
     unawaited(_restoreThemeMode());
-    return ThemeMode.system;
+    // Use Light Mode until a previously saved user selection is restored.
+    return ThemeMode.light;
   }
 
   Future<void> _restoreThemeMode() async {

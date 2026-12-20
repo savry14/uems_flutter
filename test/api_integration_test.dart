@@ -29,7 +29,7 @@ Map<String, dynamic> _sampleEventJson({
   int seats = 40,
   int registrationCount = 5,
   bool isUpcoming = true,
-  String? image = 'http://127.0.0.1:8000/storage/events/poster.jpg',
+  String? image = 'http://127.0.0.1:8000/api/media/events/poster.jpg',
 }) {
   return {
     'id': id,
@@ -55,23 +55,52 @@ void main() {
   });
 
   group('ApiConfig & ApiClient', () {
-    test('resolves local storage and external image URLs', () {
+    test('resolves backend media paths and rejects external image URLs', () {
       expect(ApiConfig.resolveMediaUrl(null), '');
       expect(
-        ApiConfig.resolveMediaUrl('assets/images/num_logo.png'),
-        'assets/images/num_logo.png',
-      );
-      expect(
         ApiConfig.resolveMediaUrl('https://images.unsplash.com/photo-1'),
-        'https://images.unsplash.com/photo-1',
+        '',
       );
       expect(
         ApiConfig.resolveMediaUrl('events/poster.jpg'),
-        '${ApiConfig.baseOrigin}/storage/events/poster.jpg',
+        '${ApiConfig.baseOrigin}/api/media/events/poster.jpg',
       );
       expect(
         ApiConfig.resolveMediaUrl('/storage/events/poster.jpg'),
-        '${ApiConfig.baseOrigin}/storage/events/poster.jpg',
+        '${ApiConfig.baseOrigin}/api/media/events/poster.jpg',
+      );
+      expect(
+        ApiConfig.resolveMediaUrl('public/storage/events/poster.jpg'),
+        '${ApiConfig.baseOrigin}/api/media/events/poster.jpg',
+      );
+    });
+
+    test('keeps only an explicit Laravel media URL when parsing an event', () {
+      final event = EventModel.fromJson({
+        ..._sampleEventJson(image: 'events/old-poster.jpg'),
+        'image_url': '${ApiConfig.baseOrigin}/api/media/events/new-poster.jpg',
+      });
+
+      expect(event.image, '${ApiConfig.baseOrigin}/api/media/events/new-poster.jpg');
+    });
+
+    test('drops an external event image URL', () {
+      final event = EventModel.fromJson(
+        _sampleEventJson(image: 'https://images.unsplash.com/photo-1'),
+      );
+
+      expect(event.image, isEmpty);
+    });
+
+    test('uses a stored path when a legacy external URL is also present', () {
+      final event = EventModel.fromJson({
+        ..._sampleEventJson(image: 'events/uploaded-poster.jpg'),
+        'image_url': 'https://images.unsplash.com/legacy-poster.jpg',
+      });
+
+      expect(
+        event.image,
+        '${ApiConfig.baseOrigin}/api/media/events/uploaded-poster.jpg',
       );
     });
 
@@ -610,7 +639,7 @@ class _RecordingEventService implements EventService {
     required String endTime,
     required String location,
     required int seats,
-    String? imagePath,
+    PickedEventImage? image,
   }) async {
     throw UnimplementedError();
   }
@@ -626,7 +655,7 @@ class _RecordingEventService implements EventService {
     required String endTime,
     required String location,
     required int seats,
-    String? imagePath,
+    PickedEventImage? image,
   }) async {
     throw UnimplementedError();
   }

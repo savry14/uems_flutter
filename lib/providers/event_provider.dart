@@ -56,7 +56,7 @@ class EventController extends AsyncNotifier<List<EventModel>> {
     required String endTime,
     required String location,
     required int seats,
-    String? imagePath,
+    PickedEventImage? image,
   }) async {
     final created = await _service.createEvent(
       title: title,
@@ -67,7 +67,7 @@ class EventController extends AsyncNotifier<List<EventModel>> {
       endTime: endTime,
       location: location,
       seats: seats,
-      imagePath: imagePath,
+      image: image,
     );
     await refresh();
     return created;
@@ -83,7 +83,7 @@ class EventController extends AsyncNotifier<List<EventModel>> {
     required String endTime,
     required String location,
     required int seats,
-    String? imagePath,
+    PickedEventImage? image,
   }) async {
     final updated = await _service.updateEvent(
       eventId: eventId,
@@ -95,7 +95,7 @@ class EventController extends AsyncNotifier<List<EventModel>> {
       endTime: endTime,
       location: location,
       seats: seats,
-      imagePath: imagePath,
+      image: image,
     );
     await refresh();
     ref.invalidate(eventDetailsProvider(eventId));

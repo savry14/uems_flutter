@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +9,7 @@ import '../apps/app_colors.dart';
 import '../models/event_model.dart';
 import '../providers/event_provider.dart';
 import '../providers/registration_provider.dart';
+import '../services/event_service.dart';
 import '../widgets/branding.dart';
 import '../widgets/event_artwork.dart';
 import 'event_details_screen.dart';
@@ -128,13 +129,13 @@ class _EventsManagementScreenState
     return Scaffold(
       appBar: AppBar(
         title: const Text('Event Management'),
-        actions: [
-          IconButton(
-            tooltip: 'Add event',
-            onPressed: () => _openForm(),
-            icon: const Icon(Icons.add_circle_outline),
-          ),
-        ],
+        // actions: [
+        //   IconButton(
+        //     tooltip: 'Add event',
+        //     onPressed: () => _openForm(),
+        //     icon: const Icon(Icons.add_circle_outline),
+        //   ),
+        // ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),
@@ -445,7 +446,8 @@ class _EventFormScreenState extends ConsumerState<_EventFormScreen> {
   late DateTime _selectedDate;
   late TimeOfDay _startTime;
   late TimeOfDay _endTime;
-  String? _pickedImagePath;
+  Uint8List? _pickedImageBytes;
+  String? _pickedImageName;
   bool _busy = false;
 
   bool get _isEditing => widget.event != null;
@@ -564,9 +566,20 @@ class _EventFormScreenState extends ConsumerState<_EventFormScreen> {
         source: ImageSource.gallery,
         imageQuality: 85,
       );
-      if (file != null) {
-        setState(() => _pickedImagePath = file.path);
+      if (file == null) {
+        return;
       }
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) {
+        throw const EventException(
+          'The selected image could not be read. Please choose another image.',
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        _pickedImageBytes = bytes;
+        _pickedImageName = file.name.trim().isEmpty ? 'event_image.jpg' : file.name;
+      });
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -605,7 +618,7 @@ class _EventFormScreenState extends ConsumerState<_EventFormScreen> {
               endTime: endStr,
               location: _locationController.text.trim(),
               seats: seats,
-              imagePath: _pickedImagePath,
+              image: _selectedImage,
             );
       } else {
         await ref.read(eventProvider.notifier).createEvent(
@@ -617,7 +630,7 @@ class _EventFormScreenState extends ConsumerState<_EventFormScreen> {
               endTime: endStr,
               location: _locationController.text.trim(),
               seats: seats,
-              imagePath: _pickedImagePath,
+              image: _selectedImage,
             );
       }
       ref.invalidate(registrationProvider);
@@ -634,6 +647,15 @@ class _EventFormScreenState extends ConsumerState<_EventFormScreen> {
         setState(() => _busy = false);
       }
     }
+  }
+
+  PickedEventImage? get _selectedImage {
+    final bytes = _pickedImageBytes;
+    if (bytes == null || bytes.isEmpty) return null;
+    return PickedEventImage(
+      bytes: bytes,
+      fileName: _pickedImageName ?? 'event_image.jpg',
+    );
   }
 
   @override
@@ -795,11 +817,11 @@ class _EventFormScreenState extends ConsumerState<_EventFormScreen> {
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             const SizedBox(height: 8),
-                            if (_pickedImagePath != null)
+                            if (_pickedImageBytes != null)
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(10),
-                                child: Image.file(
-                                  File(_pickedImagePath!),
+                                child: Image.memory(
+                                  _pickedImageBytes!,
                                   height: 130,
                                   fit: BoxFit.cover,
                                 ),
@@ -822,20 +844,23 @@ class _EventFormScreenState extends ConsumerState<_EventFormScreen> {
                                     onPressed: _busy ? null : _pickImage,
                                     icon: const Icon(Icons.photo_library_outlined),
                                     label: Text(
-                                      _pickedImagePath != null
+                                      _pickedImageBytes != null
                                           ? 'Change Poster'
                                           : 'Choose Poster',
                                     ),
                                   ),
                                 ),
-                                if (_pickedImagePath != null) ...[
+                                if (_pickedImageBytes != null) ...[
                                   const SizedBox(width: 8),
                                   IconButton(
                                     tooltip: 'Clear selected image',
                                     onPressed: _busy
                                         ? null
                                         : () => setState(
-                                            () => _pickedImagePath = null,
+                                            () {
+                                              _pickedImageBytes = null;
+                                              _pickedImageName = null;
+                                            },
                                           ),
                                     icon: const Icon(Icons.close),
                                   ),

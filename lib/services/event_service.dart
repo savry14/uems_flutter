@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../models/event_model.dart';
 
 /// Exception thrown by event data operations.
@@ -7,6 +9,15 @@ class EventException implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// Image selected for an event. Keeping the bytes makes this safe on Flutter
+/// Web, where an [XFile.path] is not a readable local filesystem path.
+class PickedEventImage {
+  const PickedEventImage({required this.bytes, required this.fileName});
+
+  final Uint8List bytes;
+  final String fileName;
 }
 
 /// Contract for university event retrieval and filtering operations.
@@ -35,7 +46,7 @@ abstract interface class EventService {
     required String endTime,
     required String location,
     required int seats,
-    String? imagePath,
+    PickedEventImage? image,
   });
 
   Future<EventModel> updateEvent({
@@ -48,7 +59,7 @@ abstract interface class EventService {
     required String endTime,
     required String location,
     required int seats,
-    String? imagePath,
+    PickedEventImage? image,
   });
 
   Future<void> deleteEvent(int eventId);
@@ -77,7 +88,7 @@ class MockEventService implements EventService {
         category: EventCategory.technology,
         description:
             'Build cross-platform mobile experiences from scratch with hands-on mentorship from senior computer science fellows and industry engineers. Bring your laptop with Flutter installed to collaborate on campus utility prototypes.',
-        image: 'assets/images/event_flutter_workshop.png',
+        image: '',
         date: today.add(const Duration(days: 4)),
         startTime: '09:00 AM',
         endTime: '12:00 PM',
@@ -92,7 +103,7 @@ class MockEventService implements EventService {
         category: EventCategory.career,
         description:
             'Explore career pathways in applied artificial intelligence, business analytics, and ethical machine learning. Features keynote talks from alumni leaders and a live Q&A panel on internship readiness.',
-        image: 'assets/images/event_ai_career_seminar.png',
+        image: '',
         date: today.add(const Duration(days: 7)),
         startTime: '02:00 PM',
         endTime: '04:30 PM',
@@ -107,7 +118,7 @@ class MockEventService implements EventService {
         category: EventCategory.competition,
         description:
             'Cheer on faculty teams competing in the annual university basketball championship. Spectators and student athletes are welcome for opening ceremonies, halftime challenges, and trophy awards.',
-        image: 'assets/images/event_basketball_cup.png',
+        image: '',
         date: today.add(const Duration(days: 10)),
         startTime: '03:30 PM',
         endTime: '06:30 PM',
@@ -122,7 +133,7 @@ class MockEventService implements EventService {
         category: EventCategory.workshop,
         description:
             'Master wireframing, visual hierarchy, and mobile usability testing in an intensive afternoon design sprint tailored for student product teams.',
-        image: 'assets/images/event_uiux_bootcamp.png',
+        image: '',
         date: today.add(const Duration(days: 14)),
         startTime: '01:00 PM',
         endTime: '05:00 PM',
@@ -137,7 +148,7 @@ class MockEventService implements EventService {
         category: EventCategory.universityActivities,
         description:
             'Student founders present early-stage ventures to campus mentors and local investors. Network with peers across business, IT, and finance faculties over refreshments.',
-        image: 'assets/images/event_pitch_night.png',
+        image: '',
         date: today.add(const Duration(days: 17)),
         startTime: '05:30 PM',
         endTime: '08:00 PM',
@@ -152,7 +163,7 @@ class MockEventService implements EventService {
         category: EventCategory.seminar,
         description:
             'Learn practical cloud architecture security, identity protection, and modern DevSecOps practices from certified security architects.',
-        image: 'assets/images/event_cybersecurity.png',
+        image: '',
         date: today.add(const Duration(days: 21)),
         startTime: '09:30 AM',
         endTime: '11:30 AM',
@@ -167,7 +178,7 @@ class MockEventService implements EventService {
         category: EventCategory.competition,
         description:
             'Singles and doubles brackets open for all NUM students. Equipment loans are available at the sports desk 30 minutes before warm-up.',
-        image: 'assets/images/event_badminton_open.png',
+        image: '',
         date: today.add(const Duration(days: 24)),
         startTime: '08:00 AM',
         endTime: '01:00 PM',
@@ -182,7 +193,7 @@ class MockEventService implements EventService {
         category: EventCategory.universityActivities,
         description:
             'Celebrate student clubs, cultural performances, and employer booths from 35+ partner organizations offering internships and graduate fellowships.',
-        image: 'assets/images/event_cultural_career_fair.png',
+        image: '',
         date: today.add(const Duration(days: 29)),
         startTime: '08:30 AM',
         endTime: '04:00 PM',
@@ -197,7 +208,7 @@ class MockEventService implements EventService {
         category: EventCategory.education,
         description:
             'Structured guidance on thesis proposals, citation standards, and quantitative research methodologies for undergraduate and master students.',
-        image: 'assets/images/event_research_seminar.png',
+        image: '',
         date: today.subtract(const Duration(days: 6)),
         startTime: '10:00 AM',
         endTime: '12:00 PM',
@@ -212,7 +223,7 @@ class MockEventService implements EventService {
         category: EventCategory.workshop,
         description:
             'Interactive lab session covering clean data storytelling, exploratory charts, and reproducible notebooks for university coursework.',
-        image: 'assets/images/event_python_visualization.png',
+        image: '',
         date: today.subtract(const Duration(days: 15)),
         startTime: '01:30 PM',
         endTime: '04:30 PM',
@@ -293,7 +304,7 @@ class MockEventService implements EventService {
     required String endTime,
     required String location,
     required int seats,
-    String? imagePath,
+    PickedEventImage? image,
   }) async {
     await _simulateDelay();
     final nextId = _events.isEmpty
@@ -304,7 +315,8 @@ class MockEventService implements EventService {
       title: title.trim(),
       category: category,
       description: description.trim(),
-      image: imagePath ?? '',
+      // A mock service has no persistent storage URL to expose.
+      image: '',
       date: DateTime.tryParse(date) ?? DateTime.now(),
       startTime: startTime,
       endTime: endTime,
@@ -328,7 +340,7 @@ class MockEventService implements EventService {
     required String endTime,
     required String location,
     required int seats,
-    String? imagePath,
+    PickedEventImage? image,
   }) async {
     await _simulateDelay();
     final index = _events.indexWhere((event) => event.id == eventId);
@@ -340,7 +352,7 @@ class MockEventService implements EventService {
       title: title.trim(),
       category: category,
       description: description.trim(),
-      image: imagePath ?? existing.image,
+      image: existing.image,
       date: DateTime.tryParse(date) ?? existing.date,
       startTime: startTime,
       endTime: endTime,
