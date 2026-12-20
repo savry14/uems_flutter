@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// The shared NUM Events colour palette.
 abstract final class AppColors {
   static const royalBlue = Color(0xFF1E40AF);
   static const royalBlueDark = Color(0xFF172554);
@@ -16,7 +15,7 @@ abstract final class AppColors {
   static const warning = Color(0xFFB45309);
   static const danger = Color(0xFFDC2626);
 
-  // Dark theme palette tokens.
+ 
   static const darkBackground = Color(0xFF0F172A);
   static const darkSurface = Color(0xFF1E293B);
   static const darkBorder = Color(0xFF334155);

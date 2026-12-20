@@ -28,176 +28,137 @@ class ProfileScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: scheme.outline),
-            ),
-            child: Column(
-              children: [
-                UserAvatar(
-                  user: user,
-                  radius: 42,
-                  showEditButton: true,
-                ),
-                const SizedBox(height: 14),
-                Text(user.name, style: theme.textTheme.headlineSmall),
-                const SizedBox(height: 4),
-                Text(user.email),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    'User #${user.id}',
-                    style: TextStyle(
-                      color: scheme.onPrimaryContainer,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: scheme.outline),
+              ),
+              child: Column(
+                children: [
+                  UserAvatar(user: user, radius: 42, showEditButton: true),
+                  const SizedBox(height: 14),
+                  Text(user.name, style: theme.textTheme.headlineSmall),
+                  const SizedBox(height: 4),
+                  Text(user.email),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      'User #${user.id}',
+                      style: TextStyle(
+                        color: scheme.onPrimaryContainer,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text('Account details', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 10),
-          Card(
-            child: Column(
-              children: [
-                _ProfileRow(
-                  icon: Icons.person_outline,
-                  label: 'Name',
-                  value: user.name,
-                ),
-                const Divider(height: 1),
-                _ProfileRow(
-                  icon: Icons.email_outlined,
-                  label: 'Email',
-                  value: user.email,
-                ),
-                const Divider(height: 1),
-                _ProfileRow(
-                  icon: Icons.badge_outlined,
-                  label: 'Account ID',
-                  value: '#${user.id}',
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text('Appearance', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 10),
-          Card(
-            child: Column(
-              children: [
-                _ThemeOptionTile(
-                  icon: Icons.light_mode_outlined,
-                  label: 'Light',
-                  selected: themeMode == ThemeMode.light,
-                  onTap: () => ref
-                      .read(themeProvider.notifier)
-                      .setThemeMode(ThemeMode.light),
-                ),
-                const Divider(height: 1),
-                _ThemeOptionTile(
-                  icon: Icons.dark_mode_outlined,
-                  label: 'Dark',
-                  selected: themeMode == ThemeMode.dark,
-                  onTap: () => ref
-                      .read(themeProvider.notifier)
-                      .setThemeMode(ThemeMode.dark),
-                ),
-                const Divider(height: 1),
-                _ThemeOptionTile(
-                  icon: Icons.brightness_auto_outlined,
-                  label: 'System Default',
-                  selected: themeMode == ThemeMode.system,
-                  onTap: () => ref
-                      .read(themeProvider.notifier)
-                      .setThemeMode(ThemeMode.system),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text('Management', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 10),
-          Card(
-            child: Column(
-              children: [
-                _ManagementTile(
-                  icon: Icons.manage_accounts_outlined,
-                  title: 'User Management',
-                  subtitle: 'Create, view, edit, and delete users',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const UsersManagementScreen(),
-                    ),
-                  ),
-                ),
-                const Divider(height: 1),
-                _ManagementTile(
-                  icon: Icons.event_available_outlined,
-                  title: 'Event Management',
-                  subtitle: 'Create, update, search, and delete events',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const EventsManagementScreen(),
-                    ),
-                  ),
-                ),
-                const Divider(height: 1),
-                _ManagementTile(
-                  icon: Icons.assignment_ind_outlined,
-                  title: 'Registration Management',
-                  subtitle: 'Create, edit, cancel, and delete registrations',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const RegistrationsManagementScreen(),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                ],
               ),
             ),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+            const SizedBox(height: 24),
+            Text('Account details', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 10),
+            Card(
+              child: Column(
+                children: [
+                  _ProfileRow(
+                    icon: Icons.person_outline,
+                    label: 'Name',
+                    value: user.name,
+                  ),
+                  const Divider(height: 1),
+                  _ProfileRow(
+                    icon: Icons.email_outlined,
+                    label: 'Email',
+                    value: user.email,
+                  ),
+                  const Divider(height: 1),
+                  _ProfileRow(
+                    icon: Icons.badge_outlined,
+                    label: 'Account ID',
+                    value: '#${user.id}',
+                  ),
+                ],
+              ),
             ),
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Edit profile'),
-          ),
-          const SizedBox(height: 12),
-          TextButton.icon(
-            style: TextButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              foregroundColor: Theme.of(context).colorScheme.error,
+            const SizedBox(height: 24),
+            Text('Management', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 10),
+            Card(
+              child: Column(
+                children: [
+                  _ManagementTile(
+                    icon: Icons.manage_accounts_outlined,
+                    title: 'User Management',
+                    subtitle: 'Create, view, edit, and delete users',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const UsersManagementScreen(),
+                      ),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  _ManagementTile(
+                    icon: Icons.event_available_outlined,
+                    title: 'Event Management',
+                    subtitle: 'Create, update, search, and delete events',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const EventsManagementScreen(),
+                      ),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  _ManagementTile(
+                    icon: Icons.assignment_ind_outlined,
+                    title: 'Registration Management',
+                    subtitle: 'Create, edit, cancel, and delete registrations',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const RegistrationsManagementScreen(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            onPressed: () => _logout(context, ref),
-            icon: const Icon(Icons.logout),
-            label: const Text('Log out'),
-          ),
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+              ),
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Edit profile'),
+            ),
+            const SizedBox(height: 12),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: () => _logout(context, ref),
+              icon: const Icon(Icons.logout),
+              label: const Text('Log out'),
+            ),
           ],
         ),
       ),

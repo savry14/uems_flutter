@@ -104,7 +104,13 @@ class EventModel {
       title: (json['title'] ?? '').toString(),
       category: (json['category'] ?? EventCategory.others).toString(),
       description: (json['description'] ?? '').toString(),
-      image: ApiConfig.resolveMediaUrl(json['image']?.toString()),
+      // Accept only paths/URLs for this backend's public `events` storage.
+      // External image URLs are intentionally discarded.
+      image: _firstStorageImageUrl([
+        json['image_url'],
+        json['image_path'],
+        json['image'],
+      ]),
       date: localDate,
       startTime: _formatTime(
         (json['start_time'] ?? json['startTime'] ?? '').toString(),
@@ -213,6 +219,15 @@ class EventModel {
     isFeatured,
     isUpcoming,
   );
+}
+
+String _firstStorageImageUrl(Iterable<dynamic> values) {
+  for (final value in values) {
+    final text = value?.toString().trim() ?? '';
+    final url = ApiConfig.resolveMediaUrl(text);
+    if (url.isNotEmpty) return url;
+  }
+  return '';
 }
 
 int _parseInt(dynamic value, {int fallback = 0}) {

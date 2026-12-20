@@ -36,7 +36,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       const RegisteredScreen(),
       const ProfileScreen(),
     ];
-    const titles = ['Discover', 'Explore events', 'My registrations', 'Profile'];
+    const titles = [
+      'Discover',
+      'Explore events',
+      'My registrations',
+      'Profile',
+    ];
     return Scaffold(
       appBar: AppBar(
         title: _index == 0
@@ -68,10 +73,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         selectedIndex: _index,
         onDestinationSelected: (value) => setState(() => _index = value),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.event_note_outlined), selectedIcon: Icon(Icons.event_note_rounded), label: 'Events'),
-          NavigationDestination(icon: Icon(Icons.bookmark_outline), selectedIcon: Icon(Icons.bookmark_rounded), label: 'Registered'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.event_note_outlined),
+            selectedIcon: Icon(Icons.event_note_rounded),
+            label: 'Events',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.bookmark_outline),
+            selectedIcon: Icon(Icons.bookmark_rounded),
+            label: 'Registered',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'Profile',
+          ),
         ],
       ),
     );
@@ -103,7 +124,9 @@ class _HomeTab extends ConsumerWidget {
         ),
       ),
       data: (items) {
-        final featured = items.where((event) => event.isFeatured && !event.isPast).toList();
+        final featured = items
+            .where((event) => event.isFeatured && !event.isPast)
+            .toList();
         final upcoming = items.where((event) => !event.isPast).take(4).toList();
         return RefreshIndicator(
           onRefresh: () => ref.read(eventProvider.notifier).refresh(),
@@ -119,7 +142,7 @@ class _HomeTab extends ConsumerWidget {
                   Expanded(
                     child: _ManageQuickCard(
                       icon: Icons.manage_accounts_outlined,
-                      label: 'User CRUD',
+                      label: 'Manage User',
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -132,7 +155,7 @@ class _HomeTab extends ConsumerWidget {
                   Expanded(
                     child: _ManageQuickCard(
                       icon: Icons.event_available_outlined,
-                      label: 'Event CRUD',
+                      label: 'Manage Event',
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -157,7 +180,11 @@ class _HomeTab extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 24),
-              AppSectionHeader(title: 'Explore by category', actionLabel: 'View all', onAction: onBrowse),
+              AppSectionHeader(
+                title: 'Explore by category',
+                actionLabel: 'View all',
+                onAction: onBrowse,
+              ),
               const SizedBox(height: 10),
               SizedBox(
                 height: 40,
@@ -181,10 +208,16 @@ class _HomeTab extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 26),
-              AppSectionHeader(title: 'Featured events', actionLabel: 'See all', onAction: onBrowse),
+              AppSectionHeader(
+                title: 'Featured events',
+                actionLabel: 'See all',
+                onAction: onBrowse,
+              ),
               const SizedBox(height: 10),
               if (featured.isEmpty)
-                const _InlineMessage(message: 'Featured events will appear here soon.')
+                const _InlineMessage(
+                  message: 'Featured events will appear here soon.',
+                )
               else
                 SizedBox(
                   height: 308,
@@ -202,15 +235,27 @@ class _HomeTab extends ConsumerWidget {
                   ),
                 ),
               const SizedBox(height: 26),
-              AppSectionHeader(title: 'Coming up', actionLabel: 'Browse', onAction: onBrowse),
+              AppSectionHeader(
+                title: 'Coming up',
+                actionLabel: 'Browse',
+                onAction: onBrowse,
+              ),
               const SizedBox(height: 10),
               if (upcoming.isEmpty)
-                const _InlineMessage(message: 'There are no upcoming events right now.')
+                const _InlineMessage(
+                  message: 'There are no upcoming events right now.',
+                )
               else
-                ...upcoming.map((event) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: EventCard(event: event, compact: true, onTap: () => _open(context, event)),
-                )),
+                ...upcoming.map(
+                  (event) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: EventCard(
+                      event: event,
+                      compact: true,
+                      onTap: () => _open(context, event),
+                    ),
+                  ),
+                ),
             ],
           ),
         );
@@ -245,17 +290,37 @@ class _WelcomePanel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Hello, $name', style: const TextStyle(color: AppColors.white, fontSize: 23, fontWeight: FontWeight.w800)),
+              Text(
+                'Hello, $name',
+                style: const TextStyle(
+                  color: AppColors.white,
+                  fontSize: 23,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
               const SizedBox(height: 7),
-              Text('Find an experience worth showing up for.', style: TextStyle(color: AppColors.white.withValues(alpha: .8), height: 1.4)),
+              Text(
+                'Find an experience worth showing up for.',
+                style: TextStyle(
+                  color: AppColors.white.withValues(alpha: .8),
+                  height: 1.4,
+                ),
+              ),
             ],
           ),
         ),
         Container(
           width: 52,
           height: 52,
-          decoration: BoxDecoration(color: AppColors.white.withValues(alpha: .13), shape: BoxShape.circle),
-          child: const Icon(Icons.explore_rounded, color: AppColors.white, size: 28),
+          decoration: BoxDecoration(
+            color: AppColors.white.withValues(alpha: .13),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.explore_rounded,
+            color: AppColors.white,
+            size: 28,
+          ),
         ),
       ],
     ),
@@ -319,9 +384,8 @@ class _ManageQuickCard extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
             ],
           ),

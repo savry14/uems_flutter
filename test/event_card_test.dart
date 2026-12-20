@@ -10,7 +10,7 @@ void main() {
     title: 'AI & Data Science Seminar',
     category: EventCategory.career,
     description: 'Explore career pathways in applied AI and analytics.',
-    image: 'assets/images/event_ai_career_seminar.png',
+    image: '',
     date: DateTime.now().add(const Duration(days: 7)),
     startTime: '02:00 PM',
     endTime: '04:30 PM',
@@ -39,20 +39,9 @@ void main() {
         // Category badge must not appear anywhere on the card.
         expect(find.text(EventCategory.career), findsNothing);
 
-        // EventArtwork renders clean image without overlay Stack/Positioned/DecoratedBox.
+        // EventArtwork supplies the uploaded image or a generated placeholder.
         final artworkFinder = find.byType(EventArtwork);
         expect(artworkFinder, findsOneWidget);
-        expect(
-          find.descendant(of: artworkFinder, matching: find.byType(Positioned)),
-          findsNothing,
-        );
-        expect(
-          find.descendant(
-            of: artworkFinder,
-            matching: find.byType(DecoratedBox),
-          ),
-          findsNothing,
-        );
 
         // Preserves rounded corners and image size.
         final clip = tester.widget<ClipRRect>(

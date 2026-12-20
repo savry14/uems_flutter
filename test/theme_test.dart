@@ -49,11 +49,11 @@ void main() {
   });
 
   group('theme provider persistence', () {
-    test('defaults to system and persists/restores saved theme mode', () async {
+    test('defaults to light and persists/restores saved theme mode', () async {
       final firstContainer = ProviderContainer();
       addTearDown(firstContainer.dispose);
 
-      expect(firstContainer.read(themeProvider), ThemeMode.system);
+      expect(firstContainer.read(themeProvider), ThemeMode.light);
 
       await firstContainer.read(themeProvider.notifier).setThemeMode(ThemeMode.dark);
       expect(firstContainer.read(themeProvider), ThemeMode.dark);
@@ -78,8 +78,8 @@ void main() {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      // Default is system; with light platform brightness -> switches to dark.
-      expect(container.read(themeProvider), ThemeMode.system);
+      // Default is light; toggling switches to dark.
+      expect(container.read(themeProvider), ThemeMode.light);
       await container
           .read(themeProvider.notifier)
           .toggleBrightness(Brightness.light);
@@ -121,7 +121,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-      expect(app.themeMode, ThemeMode.system);
+      expect(app.themeMode, ThemeMode.light);
 
       final light = app.theme!;
       expect(light.colorScheme.primary, const Color(0xFF1E40AF));
@@ -310,6 +310,9 @@ void main() {
 
         final container = await _createAuthenticatedContainer();
         addTearDown(container.dispose);
+        await container
+            .read(themeProvider.notifier)
+            .setThemeMode(ThemeMode.system);
 
         await tester.pumpWidget(
           UncontrolledProviderScope(

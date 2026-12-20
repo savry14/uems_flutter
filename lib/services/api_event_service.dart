@@ -99,12 +99,11 @@ class ApiEventService implements EventService {
     required String endTime,
     required String location,
     required int seats,
-    String? imagePath,
+    PickedEventImage? image,
   }) async {
     try {
-      final hasImage = imagePath != null && imagePath.trim().isNotEmpty;
       final Map<String, dynamic> response;
-      if (hasImage) {
+      if (image != null && image.bytes.isNotEmpty) {
         response = await _apiClient.postMultipart(
           '/events',
           fields: {
@@ -118,7 +117,8 @@ class ApiEventService implements EventService {
             'seats': '$seats',
           },
           fileField: 'image',
-          filePath: imagePath,
+          fileBytes: image.bytes,
+          fileName: image.fileName,
         );
       } else {
         response = await _apiClient.post(
@@ -157,15 +157,19 @@ class ApiEventService implements EventService {
     required String endTime,
     required String location,
     required int seats,
-    String? imagePath,
+    PickedEventImage? image,
   }) async {
     try {
-      final hasImage = imagePath != null && imagePath.trim().isNotEmpty;
       final Map<String, dynamic> response;
-      if (hasImage) {
+      if (image != null && image.bytes.isNotEmpty) {
         response = await _apiClient.postMultipart(
           '/events/$eventId',
           fields: {
+            // PHP only parses multipart request bodies for POST requests.
+            // Laravel honours this standard method override before route
+            // matching, so a resource PUT route still receives the uploaded
+            // file through $request->file('image').
+            '_method': 'PUT',
             'title': title.trim(),
             'category': category,
             'description': description.trim(),
@@ -176,7 +180,8 @@ class ApiEventService implements EventService {
             'seats': '$seats',
           },
           fileField: 'image',
-          filePath: imagePath,
+          fileBytes: image.bytes,
+          fileName: image.fileName,
         );
       } else {
         response = await _apiClient.put(

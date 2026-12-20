@@ -145,13 +145,13 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('User Management'),
-        actions: [
-          IconButton(
-            tooltip: 'Add user',
-            onPressed: () => _openForm(),
-            icon: const Icon(Icons.person_add_alt_1_outlined),
-          ),
-        ],
+        // actions: [
+        //   IconButton(
+        //     tooltip: 'Add user',
+        //     onPressed: () => _openForm(),
+        //     icon: const Icon(Icons.person_add_alt_1_outlined),
+        //   ),
+        // ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),
