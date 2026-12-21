@@ -43,23 +43,67 @@ class ProfileScreen extends ConsumerWidget {
                   const SizedBox(height: 4),
                   Text(user.email),
                   const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      'User #${user.id}',
-                      style: TextStyle(
-                        color: scheme.onPrimaryContainer,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: user.isAdmin
+                              ? AppColors.royalBlue
+                              : scheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              user.isAdmin
+                                  ? Icons.admin_panel_settings_outlined
+                                  : Icons.school_outlined,
+                              size: 14,
+                              color: user.isAdmin
+                                  ? AppColors.white
+                                  : scheme.onPrimaryContainer,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              user.roleDisplay,
+                              style: TextStyle(
+                                color: user.isAdmin
+                                    ? AppColors.white
+                                    : scheme.onPrimaryContainer,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          'User #${user.id}',
+                          style: TextStyle(
+                            color: scheme.onPrimaryContainer,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -83,6 +127,14 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   _ProfileRow(
+                    icon: user.isAdmin
+                        ? Icons.admin_panel_settings_outlined
+                        : Icons.school_outlined,
+                    label: 'Role',
+                    value: user.roleDisplay,
+                  ),
+                  const Divider(height: 1),
+                  _ProfileRow(
                     icon: Icons.badge_outlined,
                     label: 'Account ID',
                     value: '#${user.id}',
@@ -90,50 +142,53 @@ class ProfileScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            Text('Management', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 10),
-            Card(
-              child: Column(
-                children: [
-                  _ManagementTile(
-                    icon: Icons.manage_accounts_outlined,
-                    title: 'User Management',
-                    subtitle: 'Create, view, edit, and delete users',
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const UsersManagementScreen(),
+            if (user.isAdmin) ...[
+              const SizedBox(height: 24),
+              Text('Management', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 10),
+              Card(
+                child: Column(
+                  children: [
+                    _ManagementTile(
+                      icon: Icons.manage_accounts_outlined,
+                      title: 'User Management',
+                      subtitle: 'Create, view, edit, and delete users',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const UsersManagementScreen(),
+                        ),
                       ),
                     ),
-                  ),
-                  const Divider(height: 1),
-                  _ManagementTile(
-                    icon: Icons.event_available_outlined,
-                    title: 'Event Management',
-                    subtitle: 'Create, update, search, and delete events',
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const EventsManagementScreen(),
+                    const Divider(height: 1),
+                    _ManagementTile(
+                      icon: Icons.event_available_outlined,
+                      title: 'Event Management',
+                      subtitle: 'Create, update, search, and delete events',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const EventsManagementScreen(),
+                        ),
                       ),
                     ),
-                  ),
-                  const Divider(height: 1),
-                  _ManagementTile(
-                    icon: Icons.assignment_ind_outlined,
-                    title: 'Registration Management',
-                    subtitle: 'Create, edit, cancel, and delete registrations',
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const RegistrationsManagementScreen(),
+                    const Divider(height: 1),
+                    _ManagementTile(
+                      icon: Icons.assignment_ind_outlined,
+                      title: 'Registration Management',
+                      subtitle: 'Create, edit, cancel, and delete registrations',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const RegistrationsManagementScreen(),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 20),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(

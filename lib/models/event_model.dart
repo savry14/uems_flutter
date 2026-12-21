@@ -104,8 +104,6 @@ class EventModel {
       title: (json['title'] ?? '').toString(),
       category: (json['category'] ?? EventCategory.others).toString(),
       description: (json['description'] ?? '').toString(),
-      // Accept only paths/URLs for this backend's public `events` storage.
-      // External image URLs are intentionally discarded.
       image: _firstStorageImageUrl([
         json['image_url'],
         json['image_path'],
@@ -224,8 +222,18 @@ class EventModel {
 String _firstStorageImageUrl(Iterable<dynamic> values) {
   for (final value in values) {
     final text = value?.toString().trim() ?? '';
-    final url = ApiConfig.resolveMediaUrl(text);
-    if (url.isNotEmpty) return url;
+    if (text.isEmpty) continue;
+
+    // Resolve local backend storage paths and rewrite 127.0.0.1/localhost
+    // media URLs so they match the active runtime origin (e.g. 10.0.2.2 on
+    // Android emulator).
+    final resolved = ApiConfig.resolveMediaUrl(text);
+    if (resolved.isNotEmpty) return resolved;
+
+    // Keep external image URLs (such as Unsplash) working as well.
+    if (text.startsWith('http://') || text.startsWith('https://')) {
+      return text;
+    }
   }
   return '';
 }

@@ -7,12 +7,15 @@ import 'package:intl/intl.dart';
 
 import '../apps/app_colors.dart';
 import '../models/event_model.dart';
+import '../providers/auth_provider.dart';
 import '../providers/event_provider.dart';
 import '../providers/registration_provider.dart';
 import '../services/event_service.dart';
+import '../widgets/access_denied_view.dart';
 import '../widgets/branding.dart';
 import '../widgets/event_artwork.dart';
 import 'event_details_screen.dart';
+import 'registrations_management_screen.dart';
 
 class EventsManagementScreen extends ConsumerStatefulWidget {
   const EventsManagementScreen({super.key});
@@ -59,7 +62,7 @@ class _EventsManagementScreenState
     final saved = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => _EventFormScreen(event: event),
+        builder: (_) => EventFormScreen(event: event),
       ),
     );
     if (saved == true && mounted) {
@@ -123,6 +126,14 @@ class _EventsManagementScreenState
 
   @override
   Widget build(BuildContext context) {
+    final currentUser = ref.watch(authProvider).value;
+    if (currentUser == null || !currentUser.isAdmin) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Event Management')),
+        body: const AccessDeniedView(),
+      );
+    }
+
     final eventsAsync = ref.watch(eventProvider);
     final scheme = Theme.of(context).colorScheme;
 
@@ -264,6 +275,14 @@ class _EventsManagementScreenState
                         ),
                         onEdit: () => _openForm(event: event),
                         onDelete: () => _confirmDelete(event),
+                        onParticipants: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => RegistrationsManagementScreen(
+                              initialEventId: event.id,
+                            ),
+                          ),
+                        ),
                       );
                     },
                   ),
@@ -283,18 +302,24 @@ class _EventManagementCard extends StatelessWidget {
     required this.onTap,
     required this.onEdit,
     required this.onDelete,
+    required this.onParticipants,
   });
 
   final EventModel event;
   final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onParticipants;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentBlue = isDark ? AppColors.darkRoyalBlue : AppColors.royalBlue;
+    final occupancy = event.occupancyRatio;
+    final fillColor = event.isFull
+        ? AppColors.danger
+        : (occupancy >= 0.8 ? const Color(0xFFD97706) : accentBlue);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -377,6 +402,16 @@ class _EventManagementCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(99),
+                          child: LinearProgressIndicator(
+                            value: occupancy,
+                            minHeight: 6,
+                            backgroundColor: scheme.primaryContainer,
+                            color: fillColor,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -386,10 +421,19 @@ class _EventManagementCard extends StatelessWidget {
               const Divider(height: 1),
               const SizedBox(height: 6),
               Wrap(
-                spacing: 8,
+                spacing: 4,
                 runSpacing: 4,
                 alignment: WrapAlignment.end,
                 children: [
+                  TextButton.icon(
+                    onPressed: onParticipants,
+                    icon: Icon(
+                      Icons.groups_outlined,
+                      size: 18,
+                      color: accentBlue,
+                    ),
+                    label: Text('${event.registeredCount}'),
+                  ),
                   TextButton.icon(
                     onPressed: onTap,
                     icon: Icon(
@@ -424,16 +468,16 @@ class _EventManagementCard extends StatelessWidget {
   }
 }
 
-class _EventFormScreen extends ConsumerStatefulWidget {
-  const _EventFormScreen({this.event});
+class EventFormScreen extends ConsumerStatefulWidget {
+  const EventFormScreen({super.key, this.event});
 
   final EventModel? event;
 
   @override
-  ConsumerState<_EventFormScreen> createState() => _EventFormScreenState();
+  ConsumerState<EventFormScreen> createState() => _EventFormScreenState();
 }
 
-class _EventFormScreenState extends ConsumerState<_EventFormScreen> {
+class _EventFormScreenState extends ConsumerState<EventFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _picker = ImagePicker();
 
@@ -560,10 +604,59 @@ class _EventFormScreenState extends ConsumerState<_EventFormScreen> {
     }
   }
 
+  static const Set<String> _supportedImageExtensions = {
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.webp',
+  };
+
+  static String _resolvePosterFileName(XFile file, Uint8List bytes) {
+    final rawName = file.name.trim();
+    if (rawName.isNotEmpty) {
+      final dotIndex = rawName.lastIndexOf('.');
+      if (dotIndex > 0 && dotIndex < rawName.length - 1) {
+        final ext = rawName.substring(dotIndex).toLowerCase();
+        if (_supportedImageExtensions.contains(ext)) {
+          return rawName;
+        }
+      }
+    }
+
+    var ext = '.jpg';
+    final mime = file.mimeType?.toLowerCase().trim() ?? '';
+    if (mime == 'image/png' ||
+        (bytes.length >= 4 &&
+            bytes[0] == 0x89 &&
+            bytes[1] == 0x50 &&
+            bytes[2] == 0x4E &&
+            bytes[3] == 0x47)) {
+      ext = '.png';
+    } else if (mime == 'image/webp' ||
+        (bytes.length >= 12 &&
+            bytes[0] == 0x52 &&
+            bytes[1] == 0x49 &&
+            bytes[2] == 0x46 &&
+            bytes[3] == 0x46 &&
+            bytes[8] == 0x57 &&
+            bytes[9] == 0x45 &&
+            bytes[10] == 0x42 &&
+            bytes[11] == 0x50)) {
+      ext = '.webp';
+    }
+
+    final baseName = rawName.isNotEmpty
+        ? rawName.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_')
+        : 'event_poster';
+    return '$baseName$ext';
+  }
+
   Future<void> _pickImage() async {
     try {
       final file = await _picker.pickImage(
         source: ImageSource.gallery,
+        maxWidth: 1600,
+        maxHeight: 1600,
         imageQuality: 85,
       );
       if (file == null) {
@@ -575,10 +668,15 @@ class _EventFormScreenState extends ConsumerState<_EventFormScreen> {
           'The selected image could not be read. Please choose another image.',
         );
       }
+      if (bytes.lengthInBytes > 2 * 1024 * 1024) {
+        throw const EventException(
+          'Poster image is larger than 2 MB. Please choose a smaller image.',
+        );
+      }
       if (!mounted) return;
       setState(() {
         _pickedImageBytes = bytes;
-        _pickedImageName = file.name.trim().isEmpty ? 'event_image.jpg' : file.name;
+        _pickedImageName = _resolvePosterFileName(file, bytes);
       });
     } catch (e) {
       if (!mounted) return;

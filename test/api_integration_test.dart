@@ -149,7 +149,7 @@ void main() {
   });
 
   group('ApiAuthService', () {
-    test('registers, logs in, restores user by ID, updates profile, and logs out', () async {
+    test('registers, logs in, restores user with token via /api/me, updates profile, and logs out', () async {
       var storedName = 'Sokha Dara';
       var storedEmail = 'sokha.dara@num.edu.kh';
 
@@ -161,11 +161,13 @@ void main() {
           return http.Response(
             jsonEncode({
               'success': true,
-              'message': 'User created successfully',
+              'message': 'User registered successfully',
+              'token': 'test-token-123',
               'data': {
                 'id': 1,
                 'name': body['name'],
                 'email': body['email'],
+                'role': 'student',
               },
             }),
             201,
@@ -176,26 +178,36 @@ void main() {
             jsonEncode({
               'success': true,
               'message': 'Login successful',
+              'token': 'test-token-456',
               'data': {
                 'id': 1,
                 'name': storedName,
                 'email': storedEmail,
+                'role': 'student',
               },
             }),
             200,
           );
         }
-        if (path == '/api/users/1' && request.method == 'GET') {
+        if (path == '/api/me' && request.method == 'GET') {
+          expect(request.headers['Authorization'], startsWith('Bearer '));
           return http.Response(
             jsonEncode({
               'success': true,
-              'message': 'User retrieved successfully',
+              'message': 'Current user retrieved successfully',
               'data': {
                 'id': 1,
                 'name': storedName,
                 'email': storedEmail,
+                'role': 'student',
               },
             }),
+            200,
+          );
+        }
+        if (path == '/api/logout' && request.method == 'POST') {
+          return http.Response(
+            jsonEncode({'success': true, 'message': 'Logged out successfully', 'data': null}),
             200,
           );
         }
@@ -211,6 +223,7 @@ void main() {
                 'id': 1,
                 'name': storedName,
                 'email': storedEmail,
+                'role': 'student',
               },
             }),
             200,
@@ -232,6 +245,7 @@ void main() {
         password: 'password123',
       );
       expect(registered.id, 1);
+      expect(registered.isStudent, isTrue);
 
       final restored = await service.getCurrentUser();
       expect(restored?.email, 'sokha.dara@num.edu.kh');
@@ -254,9 +268,10 @@ void main() {
       expect(loggedIn.name, 'Sokha Updated');
     });
 
-    test('clears stored ID when /api/users/{id} returns 404', () async {
+    test('clears stored session when /api/me returns 401', () async {
       SharedPreferences.setMockInitialValues({
         ApiAuthService.userIdStorageKey: 999,
+        ApiAuthService.authTokenStorageKey: 'expired-token',
       });
 
       final service = ApiAuthService(
@@ -264,8 +279,8 @@ void main() {
           baseUrl: 'http://127.0.0.1:8000/api',
           httpClient: MockClient(
             (_) async => http.Response(
-              jsonEncode({'success': false, 'message': 'User not found'}),
-              404,
+              jsonEncode({'success': false, 'message': 'Invalid or expired authentication token'}),
+              401,
             ),
           ),
         ),
@@ -274,6 +289,7 @@ void main() {
       expect(await service.getCurrentUser(), isNull);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getInt(ApiAuthService.userIdStorageKey), isNull);
+      expect(prefs.getString(ApiAuthService.authTokenStorageKey), isNull);
     });
   });
 
