@@ -8,11 +8,14 @@ class UserModel {
     required this.id,
     required this.name,
     required this.email,
-    this.role = 'student',
+    this.role = roleStudent,
     this.profilePicture,
     this.createdAt,
     this.updatedAt,
   });
+
+  static const String roleStudent = 'student';
+  static const String roleAdmin = 'admin';
 
   final int id;
   final String name;
@@ -22,10 +25,15 @@ class UserModel {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
+  bool get isAdmin => role.trim().toLowerCase() == roleAdmin;
+  bool get isStudent => !isAdmin;
+
   /// Human-readable role label for UI display.
   String get roleDisplay {
-    if (role.isEmpty) return 'Member';
-    return '${role[0].toUpperCase()}${role.substring(1).toLowerCase()}';
+    if (isAdmin) return 'Admin';
+    if (role.trim().isEmpty) return 'Student';
+    final normalized = role.trim();
+    return '${normalized[0].toUpperCase()}${normalized.substring(1).toLowerCase()}';
   }
 
   /// User initials for avatar fallback.

@@ -8,7 +8,9 @@ import '../providers/auth_provider.dart';
 import '../providers/event_provider.dart';
 import '../providers/registration_provider.dart';
 import '../providers/user_provider.dart';
+import '../widgets/access_denied_view.dart';
 import '../widgets/branding.dart';
+import '../widgets/profile_avatar.dart';
 
 class UsersManagementScreen extends ConsumerStatefulWidget {
   const UsersManagementScreen({super.key});
@@ -21,6 +23,7 @@ class UsersManagementScreen extends ConsumerStatefulWidget {
 class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
+  String _roleFilter = 'All';
 
   @override
   void dispose() {
@@ -30,22 +33,23 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
 
   List<UserModel> _filter(List<UserModel> users) {
     final trimmed = _query.trim().toLowerCase();
-    if (trimmed.isEmpty) return users;
-    return users
-        .where(
-          (u) =>
-              u.name.toLowerCase().contains(trimmed) ||
-              u.email.toLowerCase().contains(trimmed) ||
-              '${u.id}'.contains(trimmed),
-        )
-        .toList(growable: false);
+    return users.where((u) {
+      if (_roleFilter == 'Admin' && !u.isAdmin) return false;
+      if (_roleFilter == 'Student' && u.isAdmin) return false;
+      if (trimmed.isNotEmpty) {
+        return u.name.toLowerCase().contains(trimmed) ||
+            u.email.toLowerCase().contains(trimmed) ||
+            '${u.id}'.contains(trimmed);
+      }
+      return true;
+    }).toList(growable: false);
   }
 
   Future<void> _openForm({UserModel? user}) async {
     final saved = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => _UserFormScreen(user: user),
+        builder: (_) => UserFormScreen(user: user),
       ),
     );
     if (saved == true && mounted) {
@@ -68,27 +72,162 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete user?'),
-        content: Text(
-          isSelf
-              ? 'You are about to delete your currently signed-in account (${user.email}). This will also delete all associated registrations and log you out.'
-              : 'Are you sure you want to delete "${user.name}" (${user.email})? All associated registrations will also be removed.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        final scheme = theme.colorScheme;
+        final isDark = theme.brightness == Brightness.dark;
+        final dangerColor = isDark ? AppColors.darkDanger : AppColors.danger;
+        final accentColor = isDark
+            ? AppColors.darkRoyalBlue
+            : AppColors.royalBlue;
+
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
           ),
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(dialogContext).colorScheme.error,
+          titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+          contentPadding: const EdgeInsets.fromLTRB(22, 16, 22, 10),
+          actionsPadding: const EdgeInsets.fromLTRB(22, 4, 22, 18),
+          title: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: dangerColor.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.delete_outline_rounded,
+                  color: dangerColor,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Delete user?',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              RichText(
+                text: TextSpan(
+                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                  children: isSelf
+                      ? [
+                          const TextSpan(
+                            text: 'You are about to delete your own account ',
+                          ),
+                          TextSpan(
+                            text: user.email,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: accentColor,
+                            ),
+                          ),
+                          const TextSpan(text: '.'),
+                        ]
+                      : [
+                          const TextSpan(
+                            text: 'Are you sure you want to delete ',
+                          ),
+                          TextSpan(
+                            text: user.name,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                          const TextSpan(text: ' ('),
+                          TextSpan(
+                            text: user.email,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: accentColor,
+                            ),
+                          ),
+                          const TextSpan(text: ')?'),
+                        ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: dangerColor.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: dangerColor.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      size: 18,
+                      color: dangerColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        isSelf
+                            ? 'All associated registrations will be removed and you will be logged out.'
+                            : 'All associated registrations will also be removed.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: dangerColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: scheme.onSurfaceVariant,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 11,
+                ),
+              ),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
             ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+            TextButton(
+              style: TextButton.styleFrom(
+                backgroundColor: AppColors.danger,
+                foregroundColor: AppColors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 11,
+                ),
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text(
+                'Delete',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmed != true || !mounted) return;
@@ -140,6 +279,14 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final currentUser = ref.watch(authProvider).value;
+    if (currentUser == null || !currentUser.isAdmin) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('User Management')),
+        body: const AccessDeniedView(),
+      );
+    }
+
     final usersAsync = ref.watch(usersProvider);
 
     return Scaffold(
@@ -183,6 +330,24 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
               onChanged: (value) => setState(() => _query = value),
             ),
           ),
+          SizedBox(
+            height: 38,
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final roleOption in const ['All', 'Admin', 'Student']) ...[
+                  ChoiceChip(
+                    label: Text(roleOption),
+                    selected: _roleFilter == roleOption,
+                    onSelected: (_) => setState(() => _roleFilter = roleOption),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
           Expanded(
             child: usersAsync.when(
               loading: () => const AppLoadingList(count: 4),
@@ -273,17 +438,7 @@ class _UserListCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: scheme.primaryContainer,
-                child: Text(
-                  user.initials,
-                  style: TextStyle(
-                    color: scheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
+              UserAvatar(user: user, radius: 24),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -303,13 +458,40 @@ class _UserListCard extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      'User ID #${user.id}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onPrimaryContainer,
-                      ),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: user.isAdmin
+                                ? AppColors.royalBlue
+                                : scheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            user.roleDisplay,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: user.isAdmin
+                                  ? AppColors.white
+                                  : scheme.onPrimaryContainer,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'ID #${user.id}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onPrimaryContainer,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -360,18 +542,7 @@ class _UserDetailsSheet extends ConsumerWidget {
           children: [
             Row(
               children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                  child: Text(
-                    user.initials,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: Theme.of(context).colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                ),
+                UserAvatar(user: user, radius: 28),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -404,6 +575,16 @@ class _UserDetailsSheet extends ConsumerWidget {
                     leading: const Icon(Icons.email_outlined),
                     title: const Text('Email Address'),
                     subtitle: Text(user.email),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: Icon(
+                      user.isAdmin
+                          ? Icons.admin_panel_settings_outlined
+                          : Icons.school_outlined,
+                    ),
+                    title: const Text('Role'),
+                    subtitle: Text(user.roleDisplay),
                   ),
                   if (user.createdAt != null) ...[
                     const Divider(height: 1),
@@ -446,21 +627,22 @@ class _UserDetailsSheet extends ConsumerWidget {
   }
 }
 
-class _UserFormScreen extends ConsumerStatefulWidget {
-  const _UserFormScreen({this.user});
+class UserFormScreen extends ConsumerStatefulWidget {
+  const UserFormScreen({super.key, this.user});
 
   final UserModel? user;
 
   @override
-  ConsumerState<_UserFormScreen> createState() => _UserFormScreenState();
+  ConsumerState<UserFormScreen> createState() => _UserFormScreenState();
 }
 
-class _UserFormScreenState extends ConsumerState<_UserFormScreen> {
+class _UserFormScreenState extends ConsumerState<UserFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmController = TextEditingController();
+  late String _role;
   bool _obscure = true;
   bool _busy = false;
 
@@ -471,6 +653,9 @@ class _UserFormScreenState extends ConsumerState<_UserFormScreen> {
     super.initState();
     _nameController = TextEditingController(text: widget.user?.name ?? '');
     _emailController = TextEditingController(text: widget.user?.email ?? '');
+    _role = widget.user?.isAdmin == true
+        ? UserModel.roleAdmin
+        : UserModel.roleStudent;
   }
 
   @override
@@ -493,12 +678,14 @@ class _UserFormScreenState extends ConsumerState<_UserFormScreen> {
               name: _nameController.text.trim(),
               email: _emailController.text.trim(),
               password: _passwordController.text,
+              role: _role,
             );
       } else {
         await ref.read(usersProvider.notifier).createUser(
               name: _nameController.text.trim(),
               email: _emailController.text.trim(),
               password: _passwordController.text,
+              role: _role,
             );
       }
       if (!mounted) return;
@@ -564,6 +751,31 @@ class _UserFormScreenState extends ConsumerState<_UserFormScreen> {
                           }
                           return null;
                         },
+                      ),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<String>(
+                        initialValue: _role,
+                        decoration: const InputDecoration(
+                          labelText: 'Role *',
+                          prefixIcon: Icon(Icons.admin_panel_settings_outlined),
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: UserModel.roleStudent,
+                            child: Text('Student'),
+                          ),
+                          DropdownMenuItem(
+                            value: UserModel.roleAdmin,
+                            child: Text('Admin'),
+                          ),
+                        ],
+                        onChanged: _busy
+                            ? null
+                            : (value) {
+                                if (value != null) {
+                                  setState(() => _role = value);
+                                }
+                              },
                       ),
                       const SizedBox(height: 16),
                       TextFormField(

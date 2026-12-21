@@ -28,12 +28,30 @@ class ApiClient {
     http.Client? httpClient,
     String? baseUrl,
     this.timeout = const Duration(seconds: 15),
+    String? authToken,
   }) : _httpClient = httpClient ?? http.Client(),
-       _baseUrl = _normalizeBaseUrl(baseUrl ?? ApiConfig.baseUrl);
+       _baseUrl = _normalizeBaseUrl(baseUrl ?? ApiConfig.baseUrl),
+       _instanceAuthToken = authToken;
+
+  static String? _sharedAuthToken;
+
+  static String? get sharedAuthToken => _sharedAuthToken;
+
+  static void setAuthToken(String? token) {
+    final trimmed = token?.trim();
+    _sharedAuthToken = (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+  }
 
   final http.Client _httpClient;
   final String _baseUrl;
   final Duration timeout;
+  final String? _instanceAuthToken;
+
+  String? get _activeToken {
+    final local = _instanceAuthToken?.trim();
+    if (local != null && local.isNotEmpty) return local;
+    return _sharedAuthToken;
+  }
 
   static String _normalizeBaseUrl(String raw) {
     final trimmed = raw.trim();
@@ -51,10 +69,17 @@ class ApiClient {
     return uri.replace(queryParameters: queryParameters);
   }
 
-  Map<String, String> get _headers => const {
-    'Accept': 'application/json',
-    'Content-Type': 'application/json',
-  };
+  Map<String, String> get _headers {
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    };
+    final token = _activeToken;
+    if (token != null) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    return headers;
+  }
 
   Future<Map<String, dynamic>> get(
     String path, {
@@ -123,6 +148,10 @@ class ApiClient {
   }) async {
     final request = http.MultipartRequest('POST', _buildUri(path));
     request.headers['Accept'] = 'application/json';
+    final token = _activeToken;
+    if (token != null) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
     request.fields.addAll(fields);
     if (fileField != null && fileBytes != null && fileBytes.isNotEmpty) {
       final resolvedFileName = (fileName != null && fileName.trim().isNotEmpty)

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/registration_model.dart';
 import '../services/api_registration_service.dart';
 import '../services/registration_service.dart';
+import 'admin_stats_provider.dart';
 import 'auth_provider.dart';
 import 'event_provider.dart';
 
@@ -116,9 +117,20 @@ class AllRegistrationsController extends AsyncNotifier<List<RegistrationModel>> 
   RegistrationService get _service => ref.read(registrationServiceProvider);
 
   @override
-  Future<List<RegistrationModel>> build() => _service.getAllRegistrations();
+  Future<List<RegistrationModel>> build() async {
+    final user = ref.watch(authProvider).value;
+    if (user == null || !user.isAdmin) {
+      return const [];
+    }
+    return _service.getAllRegistrations();
+  }
 
   Future<void> refresh({String? status, String? search}) async {
+    final user = ref.read(authProvider).value;
+    if (user == null || !user.isAdmin) {
+      state = const AsyncData([]);
+      return;
+    }
     state = const AsyncLoading();
     state = await AsyncValue.guard(
       () => _service.getAllRegistrations(status: status, search: search),
@@ -193,6 +205,7 @@ class AllRegistrationsController extends AsyncNotifier<List<RegistrationModel>> 
     await refresh();
     await ref.read(registrationProvider.notifier).refresh();
     await ref.read(eventProvider.notifier).refresh();
+    ref.invalidate(adminStatsProvider);
     if (eventId != null) {
       ref.invalidate(eventDetailsProvider(eventId));
     }

@@ -50,6 +50,7 @@ class ApiUserService implements UserService {
     required String name,
     required String email,
     required String password,
+    String role = UserModel.roleStudent,
   }) async {
     final trimmedName = name.trim();
     final normalizedEmail = email.trim().toLowerCase();
@@ -65,6 +66,7 @@ class ApiUserService implements UserService {
           'email': normalizedEmail,
           'password': password,
           'password_confirmation': password,
+          'role': role,
         },
       );
       return _parseUser(response);
@@ -79,6 +81,7 @@ class ApiUserService implements UserService {
     required String name,
     required String email,
     String? password,
+    String? role,
   }) async {
     final trimmedName = name.trim();
     final normalizedEmail = email.trim().toLowerCase();
@@ -90,6 +93,9 @@ class ApiUserService implements UserService {
       'name': trimmedName,
       'email': normalizedEmail,
     };
+    if (role != null && role.trim().isNotEmpty) {
+      body['role'] = role.trim().toLowerCase();
+    }
     final trimmedPassword = password?.trim() ?? '';
     if (trimmedPassword.isNotEmpty) {
       body['password'] = trimmedPassword;

@@ -224,14 +224,16 @@ String _firstStorageImageUrl(Iterable<dynamic> values) {
     final text = value?.toString().trim() ?? '';
     if (text.isEmpty) continue;
 
-    // Allow external URLs (such as Unsplash) directly.
+    // Resolve local backend storage paths and rewrite 127.0.0.1/localhost
+    // media URLs so they match the active runtime origin (e.g. 10.0.2.2 on
+    // Android emulator).
+    final resolved = ApiConfig.resolveMediaUrl(text);
+    if (resolved.isNotEmpty) return resolved;
+
+    // Keep external image URLs (such as Unsplash) working as well.
     if (text.startsWith('http://') || text.startsWith('https://')) {
       return text;
     }
-
-    // Otherwise resolve local backend storage paths.
-    final url = ApiConfig.resolveMediaUrl(text);
-    if (url.isNotEmpty) return url;
   }
   return '';
 }

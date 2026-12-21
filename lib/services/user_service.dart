@@ -19,6 +19,7 @@ abstract interface class UserService {
     required String name,
     required String email,
     required String password,
+    String role = UserModel.roleStudent,
   });
 
   Future<UserModel> updateUser({
@@ -26,6 +27,7 @@ abstract interface class UserService {
     required String name,
     required String email,
     String? password,
+    String? role,
   });
 
   Future<void> deleteUser(int userId);
@@ -48,6 +50,12 @@ class MockUserService implements UserService {
                  id: 2,
                  name: 'Dara Sok',
                  email: 'dara.sok@num.edu.kh',
+               ),
+               UserModel(
+                 id: 3,
+                 name: 'NUM Admin',
+                 email: 'admin@num.edu.kh',
+                 role: UserModel.roleAdmin,
                ),
              ],
        );
@@ -93,6 +101,7 @@ class MockUserService implements UserService {
     required String name,
     required String email,
     required String password,
+    String role = UserModel.roleStudent,
   }) async {
     await _simulateDelay();
     final trimmedName = name.trim();
@@ -109,6 +118,7 @@ class MockUserService implements UserService {
       id: _nextId++,
       name: trimmedName,
       email: normalizedEmail,
+      role: role,
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
@@ -122,6 +132,7 @@ class MockUserService implements UserService {
     required String name,
     required String email,
     String? password,
+    String? role,
   }) async {
     await _simulateDelay();
     final trimmedName = name.trim();
@@ -138,6 +149,7 @@ class MockUserService implements UserService {
     final updated = _users[index].copyWith(
       name: trimmedName,
       email: normalizedEmail,
+      role: role ?? _users[index].role,
       updatedAt: DateTime.now(),
     );
     _users[index] = updated;

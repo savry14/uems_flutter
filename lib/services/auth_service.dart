@@ -83,9 +83,18 @@ class MockAuthService implements AuthService {
       ),
       password: 'password123',
     ),
+    const _MockCredentialRecord(
+      user: UserModel(
+        id: 3,
+        name: 'NUM Admin',
+        email: 'admin@num.edu.kh',
+        role: 'admin',
+      ),
+      password: 'password123',
+    ),
   ];
 
-  int _nextId = 3;
+  int _nextId = 4;
   UserModel? _currentUser;
 
   Future<void> _simulateDelay() async {

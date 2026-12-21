@@ -10,10 +10,13 @@ import '../providers/event_provider.dart';
 import '../providers/registration_provider.dart';
 import '../providers/user_provider.dart';
 import '../utils/registration_validators.dart';
+import '../widgets/access_denied_view.dart';
 import '../widgets/branding.dart';
 
 class RegistrationsManagementScreen extends ConsumerStatefulWidget {
-  const RegistrationsManagementScreen({super.key});
+  const RegistrationsManagementScreen({super.key, this.initialEventId});
+
+  final int? initialEventId;
 
   @override
   ConsumerState<RegistrationsManagementScreen> createState() =>
@@ -25,6 +28,13 @@ class _RegistrationsManagementScreenState
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
   String _statusFilter = 'All';
+  int? _eventFilterId;
+
+  @override
+  void initState() {
+    super.initState();
+    _eventFilterId = widget.initialEventId;
+  }
 
   @override
   void dispose() {
@@ -38,6 +48,9 @@ class _RegistrationsManagementScreenState
   ) {
     final trimmed = _query.trim().toLowerCase();
     return items.where((item) {
+      if (_eventFilterId != null && item.eventId != _eventFilterId) {
+        return false;
+      }
       final resolvedEvent = eventById[item.eventId] ?? item.event;
       final effective = item.effectiveStatus(resolvedEvent);
       if (_statusFilter != 'All' &&
@@ -131,27 +144,151 @@ class _RegistrationsManagementScreenState
     RegistrationModel registration,
     EventModel? event,
   ) async {
+    final displayName = registration.fullName.isNotEmpty
+        ? registration.fullName
+        : (registration.user?.name ?? 'User #${registration.userId}');
+    final eventTitle = event?.title ?? 'Event #${registration.eventId}';
+
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete registration?'),
-        content: Text(
-          'Permanently delete registration #${registration.id} for "${registration.fullName}" (${event?.title ?? 'Event #${registration.eventId}'})?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Keep'),
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        final scheme = theme.colorScheme;
+        final isDark = theme.brightness == Brightness.dark;
+        final dangerColor = isDark ? AppColors.darkDanger : AppColors.danger;
+        final accentColor = isDark
+            ? AppColors.darkRoyalBlue
+            : AppColors.royalBlue;
+
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
           ),
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(dialogContext).colorScheme.error,
+          titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+          contentPadding: const EdgeInsets.fromLTRB(22, 16, 22, 10),
+          actionsPadding: const EdgeInsets.fromLTRB(22, 4, 22, 18),
+          title: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: dangerColor.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.delete_outline_rounded,
+                  color: dangerColor,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Delete registration?',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              RichText(
+                text: TextSpan(
+                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                  children: [
+                    const TextSpan(text: 'Are you sure you want to delete '),
+                    TextSpan(
+                      text: displayName,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const TextSpan(text: ' from '),
+                    TextSpan(
+                      text: eventTitle,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: accentColor,
+                      ),
+                    ),
+                    const TextSpan(text: '?'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: dangerColor.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: dangerColor.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      size: 18,
+                      color: dangerColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'This action cannot be undone.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: dangerColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: scheme.onSurfaceVariant,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 11,
+                ),
+              ),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Keep'),
             ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+            TextButton(
+              style: TextButton.styleFrom(
+                backgroundColor: AppColors.danger,
+                foregroundColor: AppColors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 11,
+                ),
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text(
+                'Delete',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmed != true || !mounted) return;
@@ -205,6 +342,14 @@ class _RegistrationsManagementScreenState
 
   @override
   Widget build(BuildContext context) {
+    final currentUser = ref.watch(authProvider).value;
+    if (currentUser == null || !currentUser.isAdmin) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Registration Management')),
+        body: const AccessDeniedView(),
+      );
+    }
+
     final registrationsAsync = ref.watch(allRegistrationsProvider);
     final events = ref.watch(eventProvider).value;
     final eventById = {
@@ -276,6 +421,22 @@ class _RegistrationsManagementScreenState
             ),
           ),
           const SizedBox(height: 8),
+          if (_eventFilterId != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: InputChip(
+                  avatar: const Icon(Icons.event_outlined, size: 16),
+                  label: Text(
+                    'Event: ${eventById[_eventFilterId]?.title ?? '#$_eventFilterId'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onDeleted: () => setState(() => _eventFilterId = null),
+                ),
+              ),
+            ),
           Expanded(
             child: registrationsAsync.when(
               loading: () => const AppLoadingList(count: 4),
@@ -380,6 +541,9 @@ class _RegistrationCard extends StatelessWidget {
     final displayEmail = registration.email.isNotEmpty
         ? registration.email
         : (registration.user?.email ?? '');
+    final initial = displayName.trim().isNotEmpty
+        ? displayName.trim()[0].toUpperCase()
+        : 'U';
 
     return Card(
       child: InkWell(
@@ -391,15 +555,30 @@ class _RegistrationCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
+                  CircleAvatar(
+                    radius: 21,
+                    backgroundColor: scheme.primaryContainer,
+                    child: Text(
+                      initial,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           displayName,
-                          style: Theme.of(context).textTheme.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -408,8 +587,8 @@ class _RegistrationCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: accentBlue,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12.5,
                           ),
                         ),
                       ],
@@ -419,66 +598,132 @@ class _RegistrationCard extends StatelessWidget {
                   _RegistrationStatusPill(status: status),
                 ],
               ),
-              const SizedBox(height: 8),
-              if (displayEmail.isNotEmpty)
-                Text(
-                  displayEmail,
-                  style: Theme.of(context).textTheme.bodySmall,
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
                 ),
-              if (registration.phoneNumber.isNotEmpty)
-                Text(
-                  'Phone: ${registration.phoneNumber}',
-                  style: Theme.of(context).textTheme.bodySmall,
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              if (registration.major.isNotEmpty)
-                Text(
-                  'Major: ${registration.major}',
-                  style: Theme.of(context).textTheme.bodySmall,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (displayEmail.isNotEmpty)
+                      _MetaLine(icon: Icons.email_outlined, text: displayEmail),
+                    if (registration.phoneNumber.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      _MetaLine(
+                        icon: Icons.phone_outlined,
+                        text: 'Phone: ${registration.phoneNumber}',
+                      ),
+                    ],
+                    const SizedBox(height: 4),
+                    _MetaLine(
+                      icon: Icons.schedule_outlined,
+                      text:
+                          '${registration.formattedRegistrationDate}${registration.major.isNotEmpty ? ' · ${registration.major}' : ''}',
+                    ),
+                  ],
                 ),
-              Text(
-                'Registered: ${registration.formattedRegistrationDate} · User #${registration.userId}',
-                style: Theme.of(context).textTheme.bodySmall,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               const Divider(height: 1),
               const SizedBox(height: 4),
-              Wrap(
-                spacing: 6,
-                alignment: WrapAlignment.end,
+              Row(
                 children: [
-                  TextButton.icon(
-                    onPressed: onTap,
-                    icon: const Icon(Icons.visibility_outlined, size: 18),
-                    label: const Text('Details'),
+                  Expanded(
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: const Size(0, 38),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: onTap,
+                      icon: const Icon(Icons.visibility_outlined, size: 17),
+                      label: const Text(
+                        'Details',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ),
-                  TextButton.icon(
-                    onPressed: onEdit,
-                    icon: const Icon(Icons.edit_outlined, size: 18),
-                    label: const Text('Edit'),
+                  Expanded(
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: const Size(0, 38),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: onEdit,
+                      icon: const Icon(Icons.edit_outlined, size: 17),
+                      label: const Text(
+                        'Edit',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.error,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: const Size(0, 38),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: onDelete,
+                      icon: const Icon(Icons.delete_outline, size: 17),
+                      label: const Text(
+                        'Delete',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ),
                   if (onCancel != null)
-                    TextButton.icon(
-                      style: TextButton.styleFrom(
-                        foregroundColor: isDark
-                            ? AppColors.darkWarning
-                            : AppColors.warning,
-                      ),
+                    IconButton(
+                      tooltip: 'Cancel registration',
+                      visualDensity: VisualDensity.compact,
+                      color: isDark ? AppColors.darkWarning : AppColors.warning,
                       onPressed: onCancel,
-                      icon: const Icon(Icons.cancel_outlined, size: 18),
-                      label: const Text('Cancel'),
+                      icon: const Icon(Icons.cancel_outlined, size: 19),
                     ),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(foregroundColor: scheme.error),
-                    onPressed: onDelete,
-                    icon: const Icon(Icons.delete_outline, size: 18),
-                    label: const Text('Delete'),
-                  ),
                 ],
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _MetaLine extends StatelessWidget {
+  const _MetaLine({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -546,6 +791,14 @@ class _RegistrationDetailsSheet extends ConsumerWidget {
     final reg = detailAsync.value ?? initialRegistration;
     final event = reg.event ?? fallbackEvent;
     final status = reg.effectiveStatus(event);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final displayName = reg.fullName.isNotEmpty
+        ? reg.fullName
+        : (reg.user?.name ?? 'User #${reg.userId}');
+    final initial = displayName.trim().isNotEmpty
+        ? displayName.trim()[0].toUpperCase()
+        : 'U';
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -555,77 +808,143 @@ class _RegistrationDetailsSheet extends ConsumerWidget {
           children: [
             Row(
               children: [
+                IconButton(
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+                const SizedBox(width: 2),
                 Expanded(
                   child: Text(
-                    'Registration #${reg.id}',
-                    style: Theme.of(context).textTheme.titleLarge,
+                    'Registration Details',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 _RegistrationStatusPill(status: status),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: scheme.primaryContainer,
+                  child: Text(
+                    initial,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Registration #${reg.id}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'Participant information',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
             Card(
               child: Column(
                 children: [
-                  ListTile(
-                    leading: const Icon(Icons.person_outline),
-                    title: const Text('Full Name'),
-                    subtitle: Text(
-                      reg.fullName.isEmpty ? 'Not provided' : reg.fullName,
-                    ),
+                  _DetailRowTile(
+                    icon: Icons.person_outline,
+                    label: 'Full Name',
+                    value: reg.fullName.isEmpty ? 'Not provided' : reg.fullName,
                   ),
                   const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.email_outlined),
-                    title: const Text('Email Address'),
-                    subtitle: Text(
-                      reg.email.isEmpty ? 'Not provided' : reg.email,
-                    ),
+                  _DetailRowTile(
+                    icon: Icons.email_outlined,
+                    label: 'Email Address',
+                    value: reg.email.isEmpty ? 'Not provided' : reg.email,
                   ),
                   const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.phone_outlined),
-                    title: const Text('Phone Number'),
-                    subtitle: Text(
-                      reg.phoneNumber.isEmpty
-                          ? 'Not provided'
-                          : reg.phoneNumber,
-                    ),
+                  _DetailRowTile(
+                    icon: Icons.phone_outlined,
+                    label: 'Phone Number',
+                    value: reg.phoneNumber.isEmpty
+                        ? 'Not provided'
+                        : reg.phoneNumber,
                   ),
                   const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.school_outlined),
-                    title: const Text('Major / Department'),
-                    subtitle: Text(
-                      reg.major.isEmpty ? 'Not specified' : reg.major,
+                  _DetailRowTile(
+                    icon: Icons.school_outlined,
+                    label: 'Major / Department',
+                    value: reg.major.isEmpty ? 'Not specified' : reg.major,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Event & account',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: Column(
+                children: [
+                  _DetailRowTile(
+                    icon: Icons.event_outlined,
+                    label: 'Event',
+                    value: event != null ? event.title : 'Event #${reg.eventId}',
+                  ),
+                  if (event != null) ...[
+                    const Divider(height: 1),
+                    _DetailRowTile(
+                      icon: Icons.schedule_outlined,
+                      label: 'Schedule',
+                      value: '${event.formattedDate} · ${event.timeRange}',
                     ),
+                    const Divider(height: 1),
+                    _DetailRowTile(
+                      icon: Icons.location_on_outlined,
+                      label: 'Location',
+                      value: event.location,
+                    ),
+                  ],
+                  const Divider(height: 1),
+                  _DetailRowTile(
+                    icon: Icons.calendar_today_outlined,
+                    label: 'Registered On',
+                    value: reg.formattedRegistrationDate,
                   ),
                   const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.account_circle_outlined),
-                    title: const Text('Associated User'),
-                    subtitle: Text(
-                      reg.user != null
-                          ? '${reg.user!.name} (${reg.user!.email}) · #${reg.userId}'
-                          : 'User #${reg.userId}',
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.event_outlined),
-                    title: const Text('Event'),
-                    subtitle: Text(
-                      event != null
-                          ? '${event.title}\n${event.formattedDate} · ${event.timeRange}'
-                          : 'Event #${reg.eventId}',
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.calendar_today_outlined),
-                    title: const Text('Registration Date'),
-                    subtitle: Text(reg.formattedRegistrationDate),
+                  _DetailRowTile(
+                    icon: Icons.account_circle_outlined,
+                    label: 'Account',
+                    value: reg.user != null
+                        ? '${reg.user!.name} (${reg.user!.email}) · #${reg.userId}'
+                        : 'User #${reg.userId}',
                   ),
                 ],
               ),
@@ -644,7 +963,7 @@ class _RegistrationDetailsSheet extends ConsumerWidget {
                 Expanded(
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.error,
+                      backgroundColor: scheme.error,
                     ),
                     onPressed: onDelete,
                     icon: const Icon(Icons.delete_outline),
@@ -661,6 +980,12 @@ class _RegistrationDetailsSheet extends ConsumerWidget {
                 label: const Text('Cancel registration'),
               ),
             ],
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.arrow_back_rounded, size: 18),
+              label: const Text('Back'),
+            ),
           ],
         ),
       ),
@@ -988,6 +1313,55 @@ class _RegistrationFormScreenState
                   ),
                 ),
               ),
+      ),
+    );
+  }
+}
+
+class _DetailRowTile extends StatelessWidget {
+  const _DetailRowTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final iconColor = isDark ? AppColors.darkRoyalBlue : AppColors.royalBlue;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: iconColor),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

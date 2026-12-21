@@ -271,7 +271,7 @@ void main() {
     testWidgets('UsersManagementScreen creates, updates, and deletes a user', (tester) async {
       final authService = MockAuthService(networkDelay: Duration.zero);
       await authService.login(
-        email: 'sokha.chan@num.edu.kh',
+        email: 'admin@num.edu.kh',
         password: 'password123',
       );
       final userService = MockUserService(
@@ -327,13 +327,20 @@ void main() {
     });
 
     testWidgets('EventsManagementScreen creates and deletes an event', (tester) async {
+      final authService = MockAuthService(networkDelay: Duration.zero);
+      await authService.login(
+        email: 'admin@num.edu.kh',
+        password: 'password123',
+      );
       final eventService = MockEventService(networkDelay: Duration.zero);
       final container = ProviderContainer(
         overrides: [
+          authServiceProvider.overrideWithValue(authService),
           eventServiceProvider.overrideWithValue(eventService),
         ],
       );
       addTearDown(container.dispose);
+      await container.read(authProvider.future);
       await container.read(eventProvider.future);
 
       await tester.pumpWidget(
@@ -375,7 +382,7 @@ void main() {
     testWidgets('RegistrationsManagementScreen lists, creates, and deletes a registration', (tester) async {
       final authService = MockAuthService(networkDelay: Duration.zero);
       await authService.login(
-        email: 'sokha.chan@num.edu.kh',
+        email: 'admin@num.edu.kh',
         password: 'password123',
       );
       final userService = MockUserService(networkDelay: Duration.zero);

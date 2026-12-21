@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/event_model.dart';
 import '../services/api_event_service.dart';
 import '../services/event_service.dart';
+import 'admin_stats_provider.dart';
 
 final eventServiceProvider = Provider<EventService>((ref) => ApiEventService());
 
@@ -70,6 +71,7 @@ class EventController extends AsyncNotifier<List<EventModel>> {
       image: image,
     );
     await refresh();
+    ref.invalidate(adminStatsProvider);
     return created;
   }
 
@@ -99,6 +101,7 @@ class EventController extends AsyncNotifier<List<EventModel>> {
     );
     await refresh();
     ref.invalidate(eventDetailsProvider(eventId));
+    ref.invalidate(adminStatsProvider);
     return updated;
   }
 
@@ -106,5 +109,6 @@ class EventController extends AsyncNotifier<List<EventModel>> {
     await _service.deleteEvent(eventId);
     await refresh();
     ref.invalidate(eventDetailsProvider(eventId));
+    ref.invalidate(adminStatsProvider);
   }
 }
